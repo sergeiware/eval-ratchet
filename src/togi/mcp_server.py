@@ -13,11 +13,13 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from togi.errors import install_line
+
 try:
     from mcp.server import MCPServer
     from mcp.types import CallToolResult, TextContent
 except ImportError as exc:  # the optional extra
-    raise ImportError("the MCP server needs the mcp extra: uv tool install 'togi[mcp]'") from exc
+    raise ImportError(f"the MCP server needs the mcp extra: {install_line('mcp')}") from exc
 
 from togi import __version__, commands
 from togi.commands import Outcome

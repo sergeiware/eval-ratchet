@@ -5,7 +5,7 @@ Two layers, both bwrap:
 - The trial sandbox wraps the agent process. Its root is empty apart from the read-only system
   directories (`/usr`, `/etc` and the merged-`/usr` links), a private `/proc`, `/dev` and `/tmp`,
   and the mounts the runner lists: the case's clone and the trial `HOME` read-write, the agent
-  executable and any declared read-only paths, and declared credentials read-only. Fleet
+  executable and any declared read-only paths, and declared credentials read-only. Other
   repositories, the record store, the sealed store and every other transcript are never mounted,
   and only the environment the runner passes reaches the process.
 - The shell guard wraps every shell command the agent starts. Claude Code runs each Bash tool

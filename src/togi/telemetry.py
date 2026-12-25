@@ -19,14 +19,13 @@ from urllib.parse import urlsplit, urlunsplit
 from opentelemetry import trace
 
 from togi import __version__
-from togi.errors import ConfigError
+from togi.errors import ConfigError, install_line
 
 TRACES_PATH = "/v1/traces"
 EXPORT_TIMEOUT_S = 5.0
 FLUSH_TIMEOUT_MS = 15_000
 EXTRA_MISSING = (
-    "telemetry.otlp_endpoint is set but the otel extra is not installed: "
-    "uv tool install 'togi[otel]'"
+    f"telemetry.otlp_endpoint is set but the otel extra is not installed: {install_line('otel')}"
 )
 # The OTLP exporter's own loggers; their per-attempt errors are replaced by one structured warning.
 _EXPORTER_LOGGERS = (

@@ -287,7 +287,7 @@ def trace(
     config: ConfigOpt = None,
     as_json: JsonOpt = False,
 ) -> None:
-    """A trial's transcript, redacted for loop-4 analysis (needs the traces extra)."""
+    """A trial's transcript as allowlisted fields and hashes (needs the traces extra)."""
     _execute(as_json, lambda: commands.trace(_load(config), run_id, case, trial, allow))
 
 
@@ -347,7 +347,7 @@ def approve_judge_policy(
 
 
 fix_app = typer.Typer(
-    no_args_is_help=True, help="Loop-4 fix controls: brief, diff check, verdicts."
+    no_args_is_help=True, help="Checks on a fix an agent wrote: brief, diff check, verdicts."
 )
 app.add_typer(fix_app, name="fix")
 BaseArg = Annotated[str, typer.Argument(help="The commit the fix starts from.")]
@@ -360,7 +360,7 @@ AuthorFamily = Annotated[
 
 @fix_app.command("brief")
 def fix_brief(as_json: JsonOpt = False) -> None:
-    """Print the loop-4 fix brief header with the deterrence sentence."""
+    """Print the brief header, with the deterrence sentence, that a fix agent gets."""
     _execute(as_json, commands.fix_brief)
 
 

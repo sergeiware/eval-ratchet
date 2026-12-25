@@ -34,7 +34,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from togi import __version__, sandbox
 from togi.cases import inspect_task_file
 from togi.config import expand_home
-from togi.errors import CaseError, ConfigError
+from togi.errors import CaseError, ConfigError, install_line
 from togi.protocols import RunnerIdentity, TrialResult, TrialSpec, TrialWorkspace
 from togi.records import EvalCase
 from togi.runners.command import run_process, trial_env
@@ -42,7 +42,7 @@ from togi.runners.command import run_process, trial_env
 FREE_PROVIDERS = ("mockllm/",)
 LOG_DIR = "inspect-log"
 OUT_DIR = "o"  # trial-visible, so neutral (vocabulary blinding)
-EXTRA_MISSING = "the inspect runner needs the inspect extra: uv tool install 'togi[inspect]'"
+EXTRA_MISSING = f"the inspect runner needs the inspect extra: {install_line('inspect')}"
 
 
 class InspectSettings(BaseModel):

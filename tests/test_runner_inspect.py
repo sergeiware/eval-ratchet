@@ -117,7 +117,9 @@ def test_given_no_inspect_extra_when_an_inspect_case_runs_then_exit_2_names_the_
     )
     code, data = run(project(tmp_path), trials=1)
     assert code == 2
-    assert "uv tool install 'togi[inspect]'" in data["error"]
+    assert (
+        "uv tool install 'togi[inspect] @ git+https://github.com/sergeiware/togi'" in data["error"]
+    )
 
 
 @needs_bwrap

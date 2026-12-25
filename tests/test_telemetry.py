@@ -137,7 +137,7 @@ def test_given_an_endpoint_without_the_otel_extra_when_run_then_exit_2_names_the
     cfg = project(tmp_path, endpoint_table("http://127.0.0.1:4318"))
     result = cli("run", "--suite", "s", "--config", str(cfg))
     assert result.exit_code == 2
-    assert "uv tool install 'togi[otel]'" in result.stderr
+    assert "uv tool install 'togi[otel] @ git+https://github.com/sergeiware/togi'" in result.stderr
 
 
 @needs_bwrap

@@ -23,7 +23,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
-from togi.errors import Refusal
+from togi.errors import Refusal, install_line
 from togi.records import canonical_json, sha256_text
 
 KNOWN_TYPES = frozenset({"system", "assistant", "user", "result"})
@@ -56,7 +56,7 @@ DEFAULT_ALLOW = frozenset(
         ),
     }
 )
-INSTALL = "uv tool install 'togi[traces]'"
+INSTALL = install_line("traces")
 # Verification sends a found secret to its provider; the reader never makes a network call.
 _NO_NETWORK_FILTER = "detect_secrets.filters.common.is_ignored_due_to_verification_policies"
 
