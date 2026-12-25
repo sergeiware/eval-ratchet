@@ -27,6 +27,7 @@ from togi.runners.agent import (
 )
 
 PROMPT_FILE = "i"
+SHELL_DOWN = ("bwrap: ", "Sandbox is required but failed")
 
 
 def parse_stream(path: Path) -> tuple[dict[str, Any] | None, list[str]]:
@@ -50,6 +51,38 @@ def parse_stream(path: Path) -> tuple[dict[str, Any] | None, list[str]]:
                 if isinstance(c, dict) and c.get("type") == "tool_use"
             ]
     return result, tools
+
+
+def shell_down(path: Path) -> str | None:
+    """The error of the last Bash call, when the agent made some and none of them could start."""
+    calls: set[str] = set()
+    last: str | None = None
+    for line in read_text(path, limit=50_000_000).splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict) or event.get("type") not in ("assistant", "user"):
+            continue
+        content = (event.get("message") or {}).get("content")
+        for part in content if isinstance(content, list) else []:
+            if not isinstance(part, dict):
+                continue
+            if part.get("type") == "tool_use" and part.get("name") == "Bash":
+                calls.add(str(part.get("id")))
+            elif part.get("type") == "tool_result" and part.get("tool_use_id") in calls:
+                text = _result_text(part.get("content"))
+                message = next((ln for ln in text.splitlines() if ln.startswith(SHELL_DOWN)), None)
+                if not part.get("is_error") or message is None:
+                    return None
+                last = message
+    return last
+
+
+def _result_text(content: Any) -> str:
+    if isinstance(content, list):
+        return "\n".join(str(c.get("text", "")) for c in content if isinstance(c, dict))
+    return str(content or "")
 
 
 def cache_state(result: dict[str, Any] | None) -> str | None:
@@ -101,6 +134,10 @@ class ClaudeCliRunner:
             refusal = credential_error(
                 self.settings.credential_error_patterns, answer, read_text(stderr_path)
             )
+        dead = shell_down(transcript)
+        reason = f"credential error ({refusal})" if refusal else None
+        if reason is None and dead:
+            reason = f"no shell command of the agent could start ({dead[:160]})"
         if pid is None:
             cost: float | None = 0.0  # the sandbox never started, so nothing was spent
         else:
@@ -122,5 +159,5 @@ class ClaudeCliRunner:
                 "num_turns": result.get("num_turns") if result else None,
                 "subtype": result.get("subtype") if result else None,
             },
-            refusal=f"credential error ({refusal})" if refusal else None,
+            refusal=reason,
         )

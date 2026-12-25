@@ -836,6 +836,10 @@ digest when it passes or the grader's code digest when it has none; a failing an
   bwrap layer with no network, a private PID namespace and `/proc`, the credential mounts and
   runner output hidden, the agent's config directory read-only and the `credential_env` names
   removed, and the trial's user settings deny the file tools the same paths and `/proc`. The
+  engine does not set `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`, and a config may not set it either:
+  with it Claude Code adds a sandbox of its own that forbids the guard's, and no shell command
+  starts. When a `claude-cli` agent called its shell and not one call could start, the round is
+  refused (exit 2) and the trial is an error, never a pass or a fail. The
   `command` and `inspect` runners run their process in the same trial sandbox, and every trial's
   sandbox passes the reach check (section 11.2) before it starts. A host where bwrap cannot build
   a namespace refuses the round.
