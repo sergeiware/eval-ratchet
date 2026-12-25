@@ -386,3 +386,89 @@ def test_given_a_workspace_path_the_commit_lacks_when_a_copy_is_made_then_no_tri
             pass
     finally:
         store.close()
+
+
+def test_given_workspace_paths_when_a_trial_copy_is_made_then_other_contents_cannot_be_read(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "repo"
+    commit = make_repo(repo, {"hooks/h.sh": "h\n", "graders/g.sh": "g\n", "deep/big.txt": "big\n"})
+    big = git(repo, "rev-parse", f"{commit}:deep/big.txt").strip()
+    kept = git(repo, "rev-parse", f"{commit}:graders/g.sh").strip()
+    store = seal.SealStore()
+    try:
+        with store.trial(
+            str(repo), commit, [], tmp_path, 1, paths=("hooks",), keep=("graders",)
+        ) as clone:
+            have = git(
+                clone.path, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)"
+            ).split()
+            assert big not in have
+            assert kept in have, "what the engine restores before grading stays readable"
+            assert not (clone.path / "graders").exists()
+            assert git(clone.path, "status", "--porcelain").strip() == ""
+            (clone.path / "hooks" / "h.sh").write_text("changed\n")
+            assert git(clone.path, "diff", "HEAD", "--name-only").split() == ["hooks/h.sh"]
+    finally:
+        store.close()
+
+
+def test_given_excluded_and_workspace_paths_when_a_copy_is_made_then_neither_content_is_held(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "repo"
+    commit = make_repo(repo, {"hooks/h.sh": "h\n", "evals/a.txt": "a\n", "big.txt": "big\n"})
+    hidden = [
+        git(repo, "rev-parse", f"{commit}:{path}").strip() for path in ("evals/a.txt", "big.txt")
+    ]
+    store = seal.SealStore()
+    try:
+        with store.trial(str(repo), commit, ["evals"], tmp_path, 1, paths=("hooks",)) as clone:
+            have = git(
+                clone.path, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)"
+            ).split()
+            assert not set(hidden) & set(have)
+            assert set(hidden) <= set(clone.purged)
+    finally:
+        store.close()
+
+
+@pytest.mark.parametrize("paths", [(), ("hooks",)])
+def test_given_left_out_paths_when_a_copy_is_made_then_git_is_clean_and_names_are_gone(
+    tmp_path: Path, paths: tuple[str, ...]
+) -> None:
+    repo = tmp_path / "repo"
+    commit = make_repo(
+        repo, {"hooks/h.sh": "h\n", "evals/secret-name.txt": "a\n", "more.txt": "m\n"}
+    )
+    source_tree = git(repo, "rev-parse", f"{commit}^{{tree}}").strip()
+    store = seal.SealStore()
+    try:
+        with store.trial(str(repo), commit, ["evals"], tmp_path, 1, paths=paths) as clone:
+            head = git(clone.path, "rev-parse", "HEAD").strip()
+            assert head == clone.sealed_commit != clone.commit == commit
+            assert git(clone.path, "status", "--porcelain").strip() == ""
+            assert git(clone.path, "diff", "HEAD").strip() == ""
+            assert git(clone.path, "fsck", "--full", "--no-progress").strip() == ""
+            assert git(clone.path, "rev-list", "--all", "HEAD").split() == [head]
+            assert "secret-name" not in git(clone.path, "ls-tree", "-r", "-t", "HEAD")
+            assert {commit, source_tree} <= set(clone.purged)
+            (clone.path / "hooks" / "h.sh").write_text("changed\n")
+            assert git(clone.path, "status", "--porcelain").split() == ["M", "hooks/h.sh"]
+        with store.trial(str(repo), commit, ["evals"], tmp_path, 1, paths=paths) as again:
+            assert again.sealed_commit == head
+    finally:
+        store.close()
+
+
+def test_given_nothing_left_out_when_a_copy_is_made_then_head_is_the_pinned_commit(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "repo"
+    commit = make_repo(repo, {"app.txt": "v1\n"})
+    store = seal.SealStore()
+    try:
+        with store.trial(str(repo), commit, ["evals"], tmp_path, 1) as clone:
+            assert clone.sealed_commit == commit
+    finally:
+        store.close()

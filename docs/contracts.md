@@ -168,7 +168,8 @@ author = { id = "someone", kind = "agent", family = "claude" }
 prompt = "..."                         # or prompt_file = "prompt.md"
 workspace = { fixture = "fixture" }    # a directory beside case.toml, copied into a git repo
                                        # or: workspace = { repo = "<url or path>", commit = "<sha>" }
-                                       # repo form only: paths = ["scripts"] writes just these
+                                       # repo form only: paths = ["scripts"] writes just these, and the
+                                       # copy holds no other file content but what grading restores
 grants = ["bash"]                      # tool grants for agent runners; recorded in the key
 vocabulary_exempt = []                 # optional; [admission].vocabulary words allowed here
 
@@ -346,10 +347,10 @@ command = "togi.runners.command:CommandRunner"
 
 ```python
 class Runner(Protocol):
-    name: str                                    # the config key and entry-point name
-    reach_checked: bool                          # True: every trial goes through sandbox.wrap
+    name: str  # the config key and entry-point name
+    reach_checked: bool  # True: every trial goes through sandbox.wrap
 
-    def __init__(self, settings: dict) -> None: ...   # its [runners.<name>] table
+    def __init__(self, settings: dict) -> None: ...  # its [runners.<name>] table
 
     def identity(self) -> RunnerIdentity:
         """Side-effect free. Returns the fields that enter the comparability key:
@@ -363,7 +364,7 @@ class Runner(Protocol):
 
 `TrialWorkspace`: `path` (the sealed clone), `artifacts_dir` (runner-owned, outside the clone, for
 transcripts and output), `env` (the enumerated environment names allowed into the trial),
-`commit` (the pinned commit), `home` (a fresh directory beside the clone that the runner uses as
+`commit` (the commit the clone's `HEAD` is at, section 6), `home` (a fresh directory beside the clone that the runner uses as
 the trial's `HOME`), `case_dir` (the case directory, for runner-side reads such as
 `command.stdin_file`; the trial process never receives this path).
 
@@ -472,9 +473,11 @@ Registered under `togi.graders`:
 ```python
 class Grader(Protocol):
     type: str
-    deterministic: bool                          # False for model judges
+    deterministic: bool  # False for model judges
 
-    def grade(self, case: EvalCase, spec: dict, result: TrialResult, workspace: TrialWorkspace) -> GraderResult: ...
+    def grade(
+        self, case: EvalCase, spec: dict, result: TrialResult, workspace: TrialWorkspace
+    ) -> GraderResult: ...
 ```
 
 `GraderResult`: `type`, `passed` (bool, or null for indeterminate), `blocking` (the case's flag
@@ -817,7 +820,13 @@ digest when it passes or the grader's code digest when it has none; a failing an
 - `score`: a fresh clone of only the pinned commit in a new directory under `seal.scratch_root`,
   with every ref but a detached HEAD removed and a check that no other commit or ref resolves;
   `seal.exclude_paths` removed; the clone deleted after grading; the free-space floor checked
-  before each trial; admission before each launch. A run fetches each (source, commit) once into
+  before each trial; admission before each launch. When anything is left out of the clone
+  (`seal.exclude_paths`, or everything outside `workspace.paths` and the protected paths grading
+  restores), `HEAD` is a root commit of what remains, the same one for the same contents, and the
+  object store holds only what it reaches: `git status`, `git diff` and `git fsck` are clean, and
+  neither the contents nor the names of what was left out can be read there. A `.gitignore` or
+  `.gitattributes` outside `workspace.paths` is left out too, so list it when the trial needs it.
+  Records keep the pinned source commit. A run fetches each (source, commit) once into
   a sealed template there (checked out, purged and verified) and gives each trial its own byte
   copy of it in a new directory. Runs launched together (two arms, a confirmation, a negative
   control) each keep their own templates and fixture repositories. A template's and a copy's
@@ -970,26 +979,30 @@ from togi import load_config, run_suite, compare_runs, verify_run, report
 from togi import require_promotable, useful_rounds, mark_useful
 
 cfg = load_config("togi.toml")
-run = run_suite(cfg, suite="example", arm="baseline")      # -> SuiteRun
+run = run_suite(cfg, suite="example", arm="baseline")  # -> SuiteRun
 cmp = compare_runs(cfg, "latest", candidate_run_id, confirm=True)  # -> Comparison
-require_promotable(cmp)                  # raises PromotionRefused (exit 2) unless promotable;
-                                         # keep-provisional never is
-useful_rounds(cfg)                       # -> the `rounds --json` payload
+require_promotable(cmp)  # raises PromotionRefused (exit 2) unless promotable;
+# keep-provisional never is
+useful_rounds(cfg)  # -> the `rounds --json` payload
 mark_useful(cfg, comparison_id, by="maintainer", reason="kept the new clause")  # -> Comparison
 rerun_comparison(cfg, comparison_id)["verdict"]  # both arms run again from pinned commits
 
 from togi import DETERRENCE_SENTENCE, check_fix_diff, record_verdict, fix_gate
-check_fix_diff(cfg, base, head)                     # raises FixDiffRefused naming each path
+
+check_fix_diff(cfg, base, head)  # raises FixDiffRefused naming each path
 record_verdict(cfg, base, head, "fixer", "claude", "reviewer", "agent", "codex", "pass")
 fix_gate(cfg, base, head, "fixer", "claude", launch_sha256)["decision"]  # "ship" or "hold"
 
 from togi import approve_policy, judge_id, load_label_set, calibrate_judge, review_revert
+
 judge_id(prompt_text, "claude-sonnet-x", {"max_output_tokens": 300}, invocation)
-                                    # "judge-<16 hex>"; invocation = togi.judges.invocation(cfg.judge(name))
-load_label_set(Path("labels.jsonl"))                # -> LabelSet; raises ConfigError on a bad line
-calibrate_judge(cfg, "reviewer", verdicts=Path("verdicts.jsonl"))  # -> the `calibrate --json` payload
-review_revert(cfg, comparison_id, "overturned", by="maintainer")    # -> Comparison
-approve_policy(cfg, by="maintainer")                # -> JudgePolicyApproval; Refusal if not listed
+# "judge-<16 hex>"; invocation = togi.judges.invocation(cfg.judge(name))
+load_label_set(Path("labels.jsonl"))  # -> LabelSet; raises ConfigError on a bad line
+calibrate_judge(
+    cfg, "reviewer", verdicts=Path("verdicts.jsonl")
+)  # -> the `calibrate --json` payload
+review_revert(cfg, comparison_id, "overturned", by="maintainer")  # -> Comparison
+approve_policy(cfg, by="maintainer")  # -> JudgePolicyApproval; Refusal if not listed
 ```
 
 A refused `compare_runs` raises the same `Refusal` (or `KeyMismatch`) the CLI reports, after

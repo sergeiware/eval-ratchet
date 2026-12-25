@@ -48,12 +48,14 @@ def test_given_a_pinned_commit_when_sealed_then_the_clone_holds_only_that_commit
     src = tmp_path / "src"
     first, second = two_commit_repo(src)
     with sealed_clone(str(src), first, ["evals"], tmp_path / "scratch", 0) as clone:
-        assert probe(clone.path, "rev-parse", "HEAD").stdout.strip() == first
+        assert probe(clone.path, "rev-parse", "HEAD").stdout.strip() == clone.sealed_commit
         assert probe(clone.path, "for-each-ref").stdout == ""
         assert probe(clone.path, "cat-file", "-e", f"{second}^{{commit}}").returncode != 0
         assert probe(clone.path, "rev-parse", "--verify", "answers").returncode != 0
         assert probe(clone.path, "rev-parse", "--verify", "v2").returncode != 0
-        assert probe(clone.path, "log", "--all", "--format=%H").stdout.split() == [first]
+        assert probe(clone.path, "log", "--all", "--format=%H").stdout.split() == [
+            clone.sealed_commit
+        ]
         assert (clone.path / "app.txt").read_text() == "v1\n"
 
 
@@ -95,9 +97,9 @@ def test_given_a_purged_object_still_readable_when_isolation_is_checked_then_the
     with sealed_clone(str(src), first, ["evals"], tmp_path / "scratch", 0) as clone:
         kept = probe(clone.path, "rev-parse", "HEAD:shared.txt").stdout.strip()
         gone = git(src, "rev-parse", f"{first}:evals/s/c/case.toml")
-        verify_isolation(clone.path, first, [gone])
+        verify_isolation(clone.path, clone.sealed_commit, [gone])
         with pytest.raises(SealRefused, match=f"excluded object {kept[:12]} is still readable"):
-            verify_isolation(clone.path, first, [gone, kept])
+            verify_isolation(clone.path, clone.sealed_commit, [gone, kept])
 
 
 def test_given_a_trial_when_its_context_ends_then_the_clone_is_removed(tmp_path: Path) -> None:
