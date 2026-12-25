@@ -205,7 +205,11 @@ def _in_case_dir(case: LoadedCase, word: str) -> bool:
 
 
 def fixture_plan(
-    case: LoadedCase, template: Path | None, commit: str, exclude_paths: tuple[str, ...]
+    case: LoadedCase,
+    template: Path | None,
+    commit: str,
+    sealed_commit: str,
+    exclude_paths: tuple[str, ...],
 ) -> tuple[list[str], list[str]]:
     """(the argv paths of a `{ fixture }` case's `command` graders that the fixture's template
     holds, those the case directory holds on disk). Raises IntegrityRefused (exit 2) through
@@ -216,7 +220,7 @@ def fixture_plan(
     if not words:
         return [], []
     required = [w for w in words if _in_case_dir(case, w)]
-    entries, _ = pinned_plan(template, commit, exclude_paths, words, required)
+    entries, _ = pinned_plan(template, commit, sealed_commit, exclude_paths, words, required)
     held = [w for w in words if any(covers(w, path) for _, _, path in entries)]
     return held, required
 
@@ -255,7 +259,7 @@ def preflight_protected(prep: PreparedRun, seals: SealStore) -> None:
                 tmpl = seals.template(
                     source, commit, cfg.seal.exclude_paths, cfg.scratch_path, cfg.seal.min_free_mb
                 )
-                fixture_plan(case, tmpl.path, commit, tmpl.exclude_paths)
+                fixture_plan(case, tmpl.path, commit, tmpl.sealed_commit, tmpl.exclude_paths)
             continue
         inputs = _restore_inputs(cfg, case, source)
         if inputs is None or not inputs[0]:
@@ -274,7 +278,7 @@ def preflight_protected(prep: PreparedRun, seals: SealStore) -> None:
             cfg.seal.min_free_mb,
             (*paths, *rels) if paths else (),
         )
-        pinned_plan(tmpl.path, commit, tmpl.exclude_paths, rels, required)
+        pinned_plan(tmpl.path, commit, tmpl.sealed_commit, tmpl.exclude_paths, rels, required)
 
 
 def restore_clone(cfg: Config, case: LoadedCase, source: str, clone: SealedClone) -> Restored:
@@ -287,7 +291,9 @@ def restore_clone(cfg: Config, case: LoadedCase, source: str, clone: SealedClone
     whose graders do not read the clone is graded as is.
     """
     if case.record.workspace.fixture is not None:
-        rels, required = fixture_plan(case, clone.template, clone.commit, clone.exclude_paths)
+        rels, required = fixture_plan(
+            case, clone.template, clone.commit, clone.sealed_commit, clone.exclude_paths
+        )
         written = restore_protected(clone, rels, required)
         return Restored([RestoredPath(path=p, sha256=d) for p, d in written])
     inputs = _restore_inputs(cfg, case, source)
@@ -544,7 +550,7 @@ def _run_sealed(
             path=clone.path,
             artifacts_dir=artifacts_dir,
             env=env,
-            commit=commit,
+            commit=clone.sealed_commit,
             home=clone.home,
             case_dir=case.case_dir,
             protected=_with_store(protected_targets(cfg, case.case_dir), (seals, *peers)),

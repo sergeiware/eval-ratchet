@@ -115,31 +115,19 @@ class SealedClone:
     path: Path
     home: Path
     commit: str
+    sealed_commit: str
     exclude_paths: tuple[str, ...] = ()
     purged: tuple[str, ...] = ()
     template: Path | None = None  # the run's sealed checkout this copy was made from
 
 
-def _tree_objects(clone: Path, *paths: str) -> dict[str, str]:
-    out = git(clone, "ls-tree", "-r", "-t", "HEAD", "--", *paths)
-    objects = {}
-    for line in out.splitlines():
-        meta, _, path = line.partition("\t")
-        objects[path] = meta.split()[2]
-    return objects
+def _repack(clone: Path, keep: list[str]) -> None:
+    """Rewrite the object store as one pack of `keep` and nothing else.
 
-
-def _drop_objects(clone: Path, purged: list[str]) -> None:
-    """Rewrite the object store as one pack of every object but the purged ones.
-
-    The fetch leaves the pinned commit's objects packed (or loose, for a small fetch). Writing
-    one new pack from the kept ids and deleting the old packs and loose objects removes the
-    purged objects without unpacking tens of thousands of files first.
+    Writing one new pack from the kept ids and deleting the old packs and loose objects removes
+    every other object without unpacking tens of thousands of files first.
     """
     objects = clone / ".git" / "objects"
-    listing = git(clone, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)")
-    drop = set(purged)
-    keep = [oid for oid in listing.split() if oid not in drop]
     old_packs = sorted((objects / "pack").glob("pack-*"))
     out = subprocess.run(
         ["git", "pack-objects", "-q", str(objects / "pack" / "pack")],
@@ -159,8 +147,8 @@ def _drop_objects(clone: Path, purged: list[str]) -> None:
         shutil.rmtree(loose_dir)
 
 
-def _purge_excluded(clone: Path, exclude_paths: list[str]) -> list[str]:
-    """Remove excluded paths from the work tree, index and object store; return purged ids."""
+def _purge_excluded(clone: Path, exclude_paths: list[str]) -> None:
+    """Remove excluded paths from the index and the work tree."""
     root = clone.resolve()
     present = []
     for rel in exclude_paths:
@@ -168,12 +156,8 @@ def _purge_excluded(clone: Path, exclude_paths: list[str]) -> list[str]:
         if not target.is_relative_to(root) or target == root:
             raise SealRefused(f"seal.exclude_paths entry {rel!r} escapes the clone")
         present.append(rel)
-    excluded = _tree_objects(clone, *present) if present else {}
-    if not excluded:
-        return []
-    kept = {oid for path, oid in _tree_objects(clone).items() if path not in excluded}
-    purged = sorted(set(excluded.values()) - kept)
-    _drop_objects(clone, purged)
+    if not present:
+        return
     git(clone, "rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", *present)
     for rel in present:
         target = root / rel
@@ -181,27 +165,37 @@ def _purge_excluded(clone: Path, exclude_paths: list[str]) -> list[str]:
             shutil.rmtree(target)
         elif target.exists() or target.is_symlink():
             target.unlink()
-    return purged
 
 
-def _purge_outside(clone: Path, scope: tuple[str, ...]) -> list[str]:
-    """Remove from the object store every file blob no `scope` entry covers; return their ids.
+def _purge_outside(clone: Path, scope: tuple[str, ...]) -> None:
+    """Remove from the index every entry no `scope` entry covers."""
+    names = git(clone, "ls-files", "-z").split("\0")[:-1]
+    outside = [name for name in names if not any(covers(x, name) for x in scope)]
+    if outside:
+        git(clone, "update-index", "--force-remove", "-z", "--stdin",
+            stdin="".join(f"{name}\0" for name in outside))  # fmt: skip
 
-    Trees and index entries stay, so `git status` still works in a copy that skips the
-    out-of-scope entries, while their contents cannot be read.
+
+def _seal_commit(clone: Path, commit: str) -> tuple[str, list[str]]:
+    """(the commit the clone's HEAD is at, the ids removed from its object store).
+
+    When the index still holds the whole of `commit`, that commit stays. Otherwise HEAD moves to a
+    root commit of the index, the same one for the same tree, and the object store keeps only what
+    it reaches, so `git status`, `git diff` and `git fsck` are clean in the clone and neither the
+    contents nor the names of what was removed can be read there.
     """
-    inside: set[str] = set()
-    outside: set[str] = set()
-    for record in git(clone, "ls-files", "-s", "-z").split("\0")[:-1]:
-        meta, _, path = record.partition("\t")
-        mode, oid = meta.split()[:2]
-        if mode == _GITLINK_MODE:
-            continue
-        (inside if any(covers(x, path) for x in scope) else outside).add(oid)
-    purged = sorted(outside - inside)
-    if purged:
-        _drop_objects(clone, purged)
-    return purged
+    env = _local_env(FIXTURE_IDENTITY)
+    tree = git(clone, "write-tree", env=env).strip()
+    if tree == git(clone, "rev-parse", f"{commit}^{{tree}}").strip():
+        return commit, []
+    sealed = git(clone, "commit-tree", tree, "-m", "snapshot", env=env).strip()
+    git(clone, "update-ref", "--no-deref", "HEAD", sealed, env=env)
+    held = git(clone, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").split()
+    keep = git(clone, "rev-list", "--objects", "--no-object-names", sealed).split()
+    _repack(clone, keep)
+    (clone / ".git" / "shallow").unlink(missing_ok=True)
+    shutil.rmtree(clone / ".git" / "logs", ignore_errors=True)
+    return sealed, sorted(set(held) - set(keep))
 
 
 def verify_isolation(clone: Path, commit: str, purged: list[str]) -> None:
@@ -282,7 +276,7 @@ def check_copy(clone: SealedClone) -> None:
     """
     _check_excluded_absent(clone.path, clone.exclude_paths)
     check_git_dir(clone.path)
-    verify_isolation(clone.path, clone.commit, list(clone.purged))
+    verify_isolation(clone.path, clone.sealed_commit, list(clone.purged))
 
 
 def _check_excluded_absent(clone: Path, exclude_paths: tuple[str, ...]) -> None:
@@ -372,6 +366,7 @@ class SealTemplate:
     base: Path
     path: Path
     commit: str
+    sealed_commit: str
     exclude_paths: tuple[str, ...]
     purged: tuple[str, ...]
 
@@ -432,16 +427,18 @@ class SealStore:
                 source, commit)  # fmt: skip
             git(clone, "-c", PARALLEL_CHECKOUT, "-c", "advice.detachedHead=false", "checkout", "-q",
                 "--detach", commit, env=_local_env())  # fmt: skip
-            purged = _purge_excluded(clone, exclude_paths)
+            _purge_excluded(clone, exclude_paths)
             if scope:
-                purged += _purge_outside(clone, scope)
+                _purge_outside(clone, scope)
             check_git_dir(clone)
-            verify_isolation(clone, commit, purged)
+            sealed, purged = _seal_commit(clone, commit)
+            check_git_dir(clone)
+            verify_isolation(clone, sealed, purged)
         except BaseException:
             remove_tree(base)
             raise
         self._dirs.append(base)
-        made = SealTemplate(base, clone, commit, key[2], tuple(purged))
+        made = SealTemplate(base, clone, commit, sealed, key[2], tuple(purged))
         self._templates[key] = made
         return made
 
@@ -470,7 +467,14 @@ class SealStore:
             _copy_template(tmpl.path, clone, paths)
             home.mkdir()
             made = SealedClone(
-                base, clone, home, commit, tmpl.exclude_paths, tmpl.purged, tmpl.path
+                base,
+                clone,
+                home,
+                commit,
+                tmpl.sealed_commit,
+                tmpl.exclude_paths,
+                tmpl.purged,
+                tmpl.path,
             )
             check_copy(made)
             yield made
@@ -523,7 +527,6 @@ def sealed_clone(
 _DIR_OPEN = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
 _FILE_MODES = {"100644": 0o644, "100755": 0o755}
 _LINK_MODE = "120000"
-_GITLINK_MODE = "160000"
 
 
 def _lstat_at(name: str, dir_fd: int) -> os.stat_result | None:
@@ -731,6 +734,7 @@ def pinned_paths(clone: SealedClone, rels: list[str]) -> set[str]:
 def pinned_plan(
     template: Path | None,
     commit: str,
+    sealed_commit: str,
     exclude_paths: tuple[str, ...],
     rels: list[str],
     required: list[str],
@@ -745,8 +749,8 @@ def pinned_plan(
             raise SealRefused(f"the sealed template for {commit[:12]} is gone")
         check_git_dir(template)
         head = git(template, "rev-parse", "HEAD", env=_local_env()).strip()
-        if head != commit:
-            raise SealRefused(f"the sealed template is at {head[:12]}, not {commit[:12]}")
+        if head != sealed_commit:
+            raise SealRefused(f"the sealed template is at {head[:12]}, not {sealed_commit[:12]}")
         kept = [r for r in rels if not any(covers(x, r) for x in exclude_paths)]
         entries = [
             e
@@ -794,7 +798,9 @@ def restore_protected(
     if not rels:
         return []
     template = clone.template
-    entries, blobs = pinned_plan(template, clone.commit, clone.exclude_paths, rels, required)
+    entries, blobs = pinned_plan(
+        template, clone.commit, clone.sealed_commit, clone.exclude_paths, rels, required
+    )
     tops = [r for r in rels if not any(o != r and covers(o, r) for o in rels)]
     restored: list[tuple[str, str]] = []
     current = ""

@@ -431,3 +431,44 @@ def test_given_excluded_and_workspace_paths_when_a_copy_is_made_then_neither_con
             assert set(hidden) <= set(clone.purged)
     finally:
         store.close()
+
+
+@pytest.mark.parametrize("paths", [(), ("hooks",)])
+def test_given_left_out_paths_when_a_copy_is_made_then_git_is_clean_and_names_are_gone(
+    tmp_path: Path, paths: tuple[str, ...]
+) -> None:
+    repo = tmp_path / "repo"
+    commit = make_repo(
+        repo, {"hooks/h.sh": "h\n", "evals/secret-name.txt": "a\n", "more.txt": "m\n"}
+    )
+    source_tree = git(repo, "rev-parse", f"{commit}^{{tree}}").strip()
+    store = seal.SealStore()
+    try:
+        with store.trial(str(repo), commit, ["evals"], tmp_path, 1, paths=paths) as clone:
+            head = git(clone.path, "rev-parse", "HEAD").strip()
+            assert head == clone.sealed_commit != clone.commit == commit
+            assert git(clone.path, "status", "--porcelain").strip() == ""
+            assert git(clone.path, "diff", "HEAD").strip() == ""
+            assert git(clone.path, "fsck", "--full", "--no-progress").strip() == ""
+            assert git(clone.path, "rev-list", "--all", "HEAD").split() == [head]
+            assert "secret-name" not in git(clone.path, "ls-tree", "-r", "-t", "HEAD")
+            assert {commit, source_tree} <= set(clone.purged)
+            (clone.path / "hooks" / "h.sh").write_text("changed\n")
+            assert git(clone.path, "status", "--porcelain").split() == ["M", "hooks/h.sh"]
+        with store.trial(str(repo), commit, ["evals"], tmp_path, 1, paths=paths) as again:
+            assert again.sealed_commit == head
+    finally:
+        store.close()
+
+
+def test_given_nothing_left_out_when_a_copy_is_made_then_head_is_the_pinned_commit(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "repo"
+    commit = make_repo(repo, {"app.txt": "v1\n"})
+    store = seal.SealStore()
+    try:
+        with store.trial(str(repo), commit, ["evals"], tmp_path, 1) as clone:
+            assert clone.sealed_commit == commit
+    finally:
+        store.close()

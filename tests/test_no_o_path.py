@@ -159,7 +159,7 @@ def test_given_no_o_path_when_a_restore_meets_a_directory_with_no_read_bit_then_
         "from pathlib import Path\nfrom togi.errors import EnvironmentRefused\n"
         "from togi.seal import SealedClone, restore_protected\n"
         f"clone = SealedClone(base=Path({str(tmp_path)!r}), path=Path({str(clone)!r}), "
-        f"home=Path({str(tmp_path)!r}), commit={commit!r}, template=Path({str(template)!r}))\n"
+        f"home=Path({str(tmp_path)!r}), commit={commit!r}, sealed_commit={commit!r}, template=Path({str(template)!r}))\n"
         "try:\n    restore_protected(clone, ['checks'], [])\n"
         "except EnvironmentRefused as exc:\n    print(type(exc).__name__, exc.exit_code, exc)\n"
     )
