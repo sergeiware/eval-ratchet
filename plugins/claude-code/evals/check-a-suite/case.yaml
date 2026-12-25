@@ -7,7 +7,7 @@ description: >-
 runs: 3
 execution:
   prompt: >-
-    This repository has an togi.toml. Before I merge a change to my agent harness, which
+    This repository has a togi.toml. Before I merge a change to my agent harness, which
     commands do I run to check the suite is valid, run the "regression" suite, read its result
     and confirm its records were not tampered with? Give the exact commands in order.
   max_turns: 6

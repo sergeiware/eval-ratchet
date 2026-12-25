@@ -1,6 +1,6 @@
 ---
 name: togi
-description: Use when asked to check, run or read the eval suites of a repository that has an togi.toml, to tell whether a harness change made any recorded case worse, or to verify an eval run's records.
+description: Use when asked to check, run or read the eval suites of a repository that has a togi.toml, to tell whether a harness change made any recorded case worse, or to verify an eval run's records.
 ---
 
 # Working with togi

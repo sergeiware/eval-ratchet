@@ -65,8 +65,8 @@ template's `.git` (one pack and a few small files), and git writes the work tree
 index with parallel checkout; the copy is checked again before the trial starts.
 
 The route was picked by timing the options alternately on one 34,155-file checkout (a 195 MB
-pack and about 400 MB of work tree) on a 16-core host loaded throughout (load 47 to 83,
-machine-contention verdict LOOK or HOLD):
+pack and about 400 MB of work tree) on a 16-core host that was busy throughout
+(load average 47 to 83):
 
 | Per-trial preparation | Round 1 | Round 2 |
 |---|---|---|
@@ -81,12 +81,12 @@ transfer.
 
 A ten-case `command` suite over that repository, one trial per case, all ten on one commit:
 
-| Run | Host verdict (load) | Wall | First trial's preparation | Median later trial's |
+| Run | Load average | Wall | First trial's preparation | Median later trial's |
 |---|---|---|---|---|
-| Fresh clone per trial | LOOK (52 to 55) | 562.7 s | 58.4 s | 57.1 s |
-| Template and copies | LOOK (47 to 50) | 169.2 s | 51.9 s | 12.0 s |
-| Template and copies, parallel checkout | HOLD (63 to 69) | 293.9 s | 121.3 s | 20.4 s |
-| The same, one store per run, review fixes in | LOOK then HOLD (48 to 58) | 197.6 s | 109.1 s | 4.0 s |
+| Fresh clone per trial | 52 to 55 | 562.7 s | 58.4 s | 57.1 s |
+| Template and copies | 47 to 50 | 169.2 s | 51.9 s | 12.0 s |
+| Template and copies, parallel checkout | 63 to 69 | 293.9 s | 121.3 s | 20.4 s |
+| The same, one store per run, review fixes in | 48 to 58 | 197.6 s | 109.1 s | 4.0 s |
 
 Preparation here is the time between one trial's command ending and the next one's starting, so
 it also holds the admission command (0.4 to 9 s on that host) and grading; each case's own
@@ -165,8 +165,8 @@ where every process runs as one user, the record chain proves integrity against 
 only; promotion re-runs the deciding comparison from pinned commits until a separate signing
 identity exists.
 
-The loop-4 controls (`togi.integrity`, contract section 11) enforce that boundary at four
-points:
+The controls on agent-written fixes (`togi.integrity`, contract section 11) enforce that boundary
+at four points:
 
 1. Before a trial launches, a probe runs inside that trial's own bubblewrap sandbox, with its
    exact mounts, and tries to write every protected path and read the record store and every

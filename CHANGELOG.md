@@ -8,6 +8,15 @@
   and files, so the engine no longer sets it.
 - A `claude-cli` trial in which no shell command could start now refuses the round (exit 2). It
   used to count as a pass or a fail.
+- Fixed: the message for a missing extra told you to run `uv tool install 'togi[<extra>]'`, but togi
+  is not on PyPI. It now names the GitHub repository.
+- Fixed: the README's steps for testing a change ended in a refused comparison when the change was
+  a commit. It now uses `--candidate-dimension harness_commit`.
+- `SECURITY.md` recommended the `block` sealing tier, which this version refuses. It now says what
+  a trial can still reach, and the contract marks `block` as planned.
+- The README lists the platform requirements and shows how to set up Claude Code trials.
+- Added `scripts/check_isolation.py`, which checks the shell guard against the installed Claude Code
+  with a fake local API server. It is a release step, not part of CI.
 
 ## 0.4.0 (2026-12-24)
 
