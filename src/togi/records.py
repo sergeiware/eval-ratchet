@@ -74,9 +74,15 @@ class Workspace(Strict):
     fixture: str | None = None
     repo: str | None = None
     commit: str | None = None
+    paths: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _one_form(self) -> Workspace:
+        if self.paths and self.repo is None:
+            raise ValueError("workspace.paths applies only to a {repo, commit} workspace")
+        for rel in self.paths:
+            if not rel or rel.startswith("/") or ".." in rel.split("/"):
+                raise ValueError(f"workspace.paths entry {rel!r} escapes the workspace")
         if self.fixture is not None and (self.repo is not None or self.commit is not None):
             raise ValueError("workspace is either {fixture} or {repo, commit}, not both")
         if self.fixture is None and (self.repo is None or self.commit is None):
