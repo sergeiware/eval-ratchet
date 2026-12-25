@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-24)
 
 Breaking changes, before 1.0:
 
