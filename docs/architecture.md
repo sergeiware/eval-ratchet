@@ -225,3 +225,30 @@ Code plugin in `plugins/claude-code/` registers the MCP server and carries a ski
 agent the order of operations (validate, run, report, compare, verify). Optional extras (`mcp`, `otel`,
 `inspect`) are imported only by the code that needs them, and a missing one is refused with the
 install line.
+
+## Planned v0.4 Wave 1 upgrades
+
+The next release wave adds four focused extensions to the core above while keeping containers
+(Inspect AI), paired real/test twins, and reinforcement-learning exports deferred until a named
+suite requires them:
+
+1. **Paired repeated-trial comparison (`togi.compare`, `togi.bounds`, `togi.report`):** one
+   default suite-level comparator based on paired task-level differences with clustered standard
+   errors and a two-sided Student-t interval (`alpha = 0.05`, `df = N - 1`) across repeated runs
+   of the same task, preserving the existing per-case regression gate, plus `pass^k` and
+   intraclass correlation (`ICC`, `N/A` on zero variance) when `k >= 2`. When `N < 10` or
+   `Var(d_bar) == 0`, `compare` selects one deterministic fallback: an exact paired sign-flip
+   permutation test over the task differences `d_i`.
+2. **Calibrated binary-rubric judges (`togi.judges`, `togi.calibrate`):** enforce binary
+   rubric checklists (essential, important, optional, pitfall), rationale-first scoring, and
+   order-swapped pairwise comparison with authorship hidden, reporting bias-corrected pass rates
+   against held-out hand-labelled anchor sets.
+3. **Active integrity and budget-matched ratcheting (`togi.integrity`, `togi.records`, `togi.compare`):**
+   record rule-breaking counts beside pass/fail, support contradiction-trap cases where passing
+   indicates test exploitation, enforce matched token/tool budgets between baseline and candidate,
+   and log every candidate attempt immutably (no best-of-N retraction). Borrowed anomaly thresholds
+   remain advisory until calibrated against each suite's own empirical run distribution.
+4. **Skill activation and uplift reporting (`togi.runners.claude_plugin`, `togi.report`):**
+   compare passive context against active skill delivery (`--baseline`) and report trigger
+   precision, recall, and F1 (including negative-trigger controls) over subscription-backed CLI
+   runners.
