@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Changed: with `workspace.paths`, a trial's copy of the repository also holds no file content
+  outside those paths and the protected paths grading restores, which cuts the object store it
+  writes.
 - Added: a `{ repo, commit }` workspace can list `paths`. Each trial's copy then writes only those
   files or directories to its work tree, which cuts the disk writes of a large repository.
 - Fixed: the agent of a `claude-cli` or `claude-plugin` trial could not run any shell command

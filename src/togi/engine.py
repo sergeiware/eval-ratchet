@@ -261,12 +261,18 @@ def preflight_protected(prep: PreparedRun, seals: SealStore) -> None:
         if inputs is None or not inputs[0]:
             continue
         rels, required, _ = inputs
-        key = (source, commit, tuple(rels), tuple(required))
+        paths = tuple(case.record.workspace.paths)
+        key = (source, commit, tuple(rels), tuple(required), paths)
         if key in seen:
             continue
         seen.add(key)
         tmpl = seals.template(
-            source, commit, cfg.seal.exclude_paths, cfg.scratch_path, cfg.seal.min_free_mb
+            source,
+            commit,
+            cfg.seal.exclude_paths,
+            cfg.scratch_path,
+            cfg.seal.min_free_mb,
+            (*paths, *rels) if paths else (),
         )
         pinned_plan(tmpl.path, commit, tmpl.exclude_paths, rels, required)
 
@@ -506,6 +512,9 @@ def _run_sealed(
     elif reading is not None and reading.exit_code != ADMIT:
         raise SealRefused(f"admission command refused the trial (exit {reading.exit_code})")
     source, commit = workspace_source(cfg, case, harness_commit, seals)
+    inputs = None
+    if case.record.workspace.paths and case.record.workspace.fixture is None:
+        inputs = _restore_inputs(cfg, case, source)
     with seals.trial(
         source,
         commit,
@@ -513,6 +522,7 @@ def _run_sealed(
         cfg.scratch_path,
         cfg.seal.min_free_mb,
         paths=tuple(case.record.workspace.paths),
+        keep=tuple(inputs[0]) if inputs else (),
     ) as clone:
         if overlay is not None:
             named = [

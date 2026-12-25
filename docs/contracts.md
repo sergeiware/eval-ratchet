@@ -168,7 +168,8 @@ author = { id = "someone", kind = "agent", family = "claude" }
 prompt = "..."                         # or prompt_file = "prompt.md"
 workspace = { fixture = "fixture" }    # a directory beside case.toml, copied into a git repo
                                        # or: workspace = { repo = "<url or path>", commit = "<sha>" }
-                                       # repo form only: paths = ["scripts"] writes just these
+                                       # repo form only: paths = ["scripts"] writes just these, and the
+                                       # copy holds no other file content but what grading restores
 grants = ["bash"]                      # tool grants for agent runners; recorded in the key
 vocabulary_exempt = []                 # optional; [admission].vocabulary words allowed here
 

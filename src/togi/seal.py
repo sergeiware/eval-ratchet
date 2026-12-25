@@ -184,6 +184,26 @@ def _purge_excluded(clone: Path, exclude_paths: list[str]) -> list[str]:
     return purged
 
 
+def _purge_outside(clone: Path, scope: tuple[str, ...]) -> list[str]:
+    """Remove from the object store every file blob no `scope` entry covers; return their ids.
+
+    Trees and index entries stay, so `git status` still works in a copy that skips the
+    out-of-scope entries, while their contents cannot be read.
+    """
+    inside: set[str] = set()
+    outside: set[str] = set()
+    for record in git(clone, "ls-files", "-s", "-z").split("\0")[:-1]:
+        meta, _, path = record.partition("\t")
+        mode, oid = meta.split()[:2]
+        if mode == _GITLINK_MODE:
+            continue
+        (inside if any(covers(x, path) for x in scope) else outside).add(oid)
+    purged = sorted(outside - inside)
+    if purged:
+        _drop_objects(clone, purged)
+    return purged
+
+
 def verify_isolation(clone: Path, commit: str, purged: list[str]) -> None:
     """Refuse unless only the pinned commit resolves and no excluded object is readable."""
     git_dir = clone / ".git"
@@ -357,7 +377,8 @@ class SealTemplate:
 
 
 class SealStore:
-    """A run's sealed templates, one per (source, commit, exclude_paths), and its fixture repos.
+    """A run's sealed templates, one per (source, commit, exclude_paths, scope), and its fixture
+    repos.
 
     Each template is fetched, checked out, purged and verified once; every trial then gets its own
     copy (`trial`), verified again before the trial sees it and deleted after. The templates stay
@@ -366,7 +387,7 @@ class SealStore:
     """
 
     def __init__(self) -> None:
-        self._templates: dict[tuple[str, str, tuple[str, ...]], SealTemplate] = {}
+        self._templates: dict[tuple[str, str, tuple[str, ...], tuple[str, ...]], SealTemplate] = {}
         self._fixtures: dict[Path, tuple[str, str]] = {}
         self._dirs: list[Path] = []
 
@@ -392,10 +413,14 @@ class SealStore:
         exclude_paths: list[str],
         scratch_root: Path | None,
         min_free_mb: int,
+        scope: tuple[str, ...] = (),
     ) -> SealTemplate:
+        """The sealed checkout of source@commit. A non-empty `scope` keeps only the file
+        contents its entries cover; an empty one keeps the whole tree."""
         if not _FULL_SHA.match(commit):
             raise SealRefused(f"pinned commit {commit!r} is not a full commit id")
-        key = (source, commit, tuple(exclude_paths))
+        scope = tuple(sorted(set(scope)))
+        key = (source, commit, tuple(exclude_paths), scope)
         if key in self._templates:
             return self._templates[key]
         base = _new_base(scratch_root, min_free_mb)
@@ -408,6 +433,8 @@ class SealStore:
             git(clone, "-c", PARALLEL_CHECKOUT, "-c", "advice.detachedHead=false", "checkout", "-q",
                 "--detach", commit, env=_local_env())  # fmt: skip
             purged = _purge_excluded(clone, exclude_paths)
+            if scope:
+                purged += _purge_outside(clone, scope)
             check_git_dir(clone)
             verify_isolation(clone, commit, purged)
         except BaseException:
@@ -427,9 +454,15 @@ class SealStore:
         scratch_root: Path | None,
         min_free_mb: int,
         paths: tuple[str, ...] = (),
+        keep: tuple[str, ...] = (),
     ) -> Iterator[SealedClone]:
-        """Yield the trial's own verified copy of the template; delete it on exit."""
-        tmpl = self.template(source, commit, exclude_paths, scratch_root, min_free_mb)
+        """Yield the trial's own verified copy of the template; delete it on exit.
+
+        With `paths`, only those are written, and only their contents and those of `keep` (what
+        the engine restores before grading) are in the copy's object store.
+        """
+        scope = (*paths, *keep) if paths else ()
+        tmpl = self.template(source, commit, exclude_paths, scratch_root, min_free_mb, scope)
         base = _new_base(scratch_root, min_free_mb)
         try:
             clone = base / CLONE_DIR
@@ -490,6 +523,7 @@ def sealed_clone(
 _DIR_OPEN = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
 _FILE_MODES = {"100644": 0o644, "100755": 0o755}
 _LINK_MODE = "120000"
+_GITLINK_MODE = "160000"
 
 
 def _lstat_at(name: str, dir_fd: int) -> os.stat_result | None:
