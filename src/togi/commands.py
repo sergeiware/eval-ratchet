@@ -356,3 +356,26 @@ def approve_judge_policy(cfg: Config, by: str) -> Outcome:
     approval = approve_policy(cfg, by)
     text = f"{approval.policy_ref}: approved by {by} ({approval.policy_sha256[:12]})"
     return approval.model_dump(mode="json"), text, EXIT_OK
+
+
+def compare_paired(
+    cfg: Config,
+    baseline_run_id: str,
+    candidate_run_id: str,
+    *,
+    min_tasks: int = 10,
+    margin: float = 0.0,
+) -> Outcome:
+    """Paired task-level clustered-SE suite comparison with exact permutation fallback."""
+    from togi.stats import compare_runs_paired, render_paired_comparison
+    from togi.store import Store
+
+    cmp = compare_runs_paired(
+        Store(cfg.records_path),
+        baseline_run_id,
+        candidate_run_id,
+        min_tasks=min_tasks,
+        margin=margin,
+    )
+    code = EXIT_FAILING if cmp.verdict == "revert" else EXIT_OK
+    return cmp.to_dict(), render_paired_comparison(cmp).rstrip("\n"), code

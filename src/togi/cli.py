@@ -346,6 +346,32 @@ def approve_judge_policy(
     _execute(as_json, lambda: commands.approve_judge_policy(_load(config), by))
 
 
+@app.command("compare-paired")
+def compare_paired(
+    baseline_run_id: Annotated[str, typer.Argument(help="Baseline run id.")],
+    candidate_run_id: Annotated[str, typer.Argument(help="Candidate run id.")],
+    min_tasks: Annotated[
+        int, typer.Option("--min-tasks", help="Minimum shared tasks for clustered Student-t CI.")
+    ] = 10,
+    margin: Annotated[
+        float, typer.Option("--margin", help="Minimum uplift margin required for keep verdict.")
+    ] = 0.0,
+    config: ConfigOpt = None,
+    as_json: JsonOpt = False,
+) -> None:
+    """Compare two runs on shared tasks with paired clustered SE, pass^k, and ICC."""
+    _execute(
+        as_json,
+        lambda: commands.compare_paired(
+            _load(config),
+            baseline_run_id,
+            candidate_run_id,
+            min_tasks=min_tasks,
+            margin=margin,
+        ),
+    )
+
+
 fix_app = typer.Typer(
     no_args_is_help=True, help="Loop-4 fix controls: brief, diff check, verdicts."
 )
