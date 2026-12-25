@@ -346,6 +346,44 @@ def approve_judge_policy(
     _execute(as_json, lambda: commands.approve_judge_policy(_load(config), by))
 
 
+@app.command("skill-report")
+def skill_report(
+    baseline_run_id: Annotated[str, typer.Argument(help="Baseline (no-skill / passive) run id.")],
+    candidate_run_id: Annotated[str, typer.Argument(help="Candidate (active skill) run id.")],
+    negative_case: Annotated[
+        list[str] | None,
+        typer.Option("--negative-case", help="Case id that must NOT trigger the skill."),
+    ] = None,
+    skill: Annotated[
+        str | None,
+        typer.Option("--skill", help="Optional skill name to match in transcript Skill calls."),
+    ] = None,
+    ceiling: Annotated[
+        float,
+        typer.Option("--ceiling", help="Baseline rate at/above which zero uplift is cannot-tell."),
+    ] = 0.95,
+    min_uplift: Annotated[
+        float,
+        typer.Option("--min-uplift", help="Minimum positive uplift required for uplift verdict."),
+    ] = 0.0,
+    config: ConfigOpt = None,
+    as_json: JsonOpt = False,
+) -> None:
+    """Report skill activation (precision, recall, F1) and passive-vs-active uplift."""
+    _execute(
+        as_json,
+        lambda: commands.skill_report(
+            _load(config),
+            baseline_run_id,
+            candidate_run_id,
+            negative_cases=negative_case,
+            skill_name=skill,
+            ceiling_threshold=ceiling,
+            min_uplift=min_uplift,
+        ),
+    )
+
+
 fix_app = typer.Typer(
     no_args_is_help=True, help="Loop-4 fix controls: brief, diff check, verdicts."
 )
