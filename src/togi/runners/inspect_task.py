@@ -42,9 +42,7 @@ from togi.runners.command import run_process, trial_env
 FREE_PROVIDERS = ("mockllm/",)
 LOG_DIR = "inspect-log"
 OUT_DIR = "o"  # trial-visible, so neutral (vocabulary blinding)
-EXTRA_MISSING = (
-    "the inspect runner needs the inspect extra: uv tool install 'togi[inspect]'"
-)
+EXTRA_MISSING = "the inspect runner needs the inspect extra: uv tool install 'togi[inspect]'"
 
 
 class InspectSettings(BaseModel):

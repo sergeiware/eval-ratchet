@@ -17,9 +17,7 @@ try:
     from mcp.server import MCPServer
     from mcp.types import CallToolResult, TextContent
 except ImportError as exc:  # the optional extra
-    raise ImportError(
-        "the MCP server needs the mcp extra: uv tool install 'togi[mcp]'"
-    ) from exc
+    raise ImportError("the MCP server needs the mcp extra: uv tool install 'togi[mcp]'") from exc
 
 from togi import __version__, commands
 from togi.commands import Outcome
