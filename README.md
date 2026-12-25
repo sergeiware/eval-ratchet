@@ -112,7 +112,7 @@ credential_env = ["ANTHROPIC_API_KEY"]   # the agent gets it, its shell commands
 
 [budget]                                 # the template has this table; edit it there
 hard_limit_usd = 5.0
-limit_source = "decision:<where you agreed this limit>"
+limit_source = "decision:docs/budget.md"   # where you agreed this limit; no spaces
 
 [budget.pricing."<model id>"]            # the model's current prices
 input_usd_per_mtok = 3.0

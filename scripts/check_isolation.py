@@ -4,8 +4,8 @@
 Usage: uv run python scripts/check_isolation.py
 
 Runs one draft trial with the real `claude` on PATH. The trial's API address is a fake server that
-this script starts on 127.0.0.1, and its key is made up here, so no model is called and no real
-credential is read. The fake server has the agent run one probe script as a Bash call, and a
+this script starts on 127.0.0.1, and its key is made up here, so no model is called. The
+unsandboxed control run may read real process environments; nothing from them is printed or stored. The fake server has the agent run one probe script as a Bash call, and a
 PreToolUse hook runs the same probe. Both must show that:
 
 - shell commands run and can read and write the workspace;
@@ -273,7 +273,7 @@ command = {quoted(hook)}
 
 [budget]
 hard_limit_usd = 2.0
-limit_source = "decision:the fake API server charges nothing"
+limit_source = "decision:scripts/check_isolation.py"
 
 [budget.pricing."{MODEL}"]
 input_usd_per_mtok = 1.0

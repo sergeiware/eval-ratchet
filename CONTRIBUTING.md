@@ -24,7 +24,8 @@ runners, run the check against the current Claude Code release on a Linux host:
 uv run python scripts/check_isolation.py
 ```
 
-It talks to a fake API server on this machine and uses a made-up key, so it calls no model.
+It probes only a Bash call and a `PreToolUse` hook, not the `Read` and `Edit` deny rules or an
+MCP server. It talks to a fake API server on this machine and uses a made-up key, so it calls no model.
 
 Never weaken a grader, edit a case's expected outcome, or special-case a case to make a run pass.
 If a case cannot be passed honestly, say so in the pull request.
