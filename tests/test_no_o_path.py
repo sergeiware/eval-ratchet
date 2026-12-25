@@ -1,7 +1,7 @@
 """The engine on a platform whose `os` has no O_PATH, such as macOS.
 
 Each test runs Python in a subprocess that deletes `os.O_PATH` before anything imports
-eval-ratchet, because the flag is read when a module loads.
+togi, because the flag is read when a module loads.
 """
 
 from __future__ import annotations
@@ -12,23 +12,23 @@ import subprocess
 import sys
 from pathlib import Path
 
-import eval_ratchet
-from eval_ratchet.config import resolve_chain
+import togi
 from tests.conftest import IDENTITY, git, make_repo
 from tests.runs import compare_project, fixture_run
+from togi.config import resolve_chain
 
 STUB = 'import os\nif hasattr(os, "O_PATH"):\n    del os.O_PATH\n'
 # A module whose optional extra is not installed is skipped (directly or through the engine's
 # install-line ImportError); any other import failure is not.
 IMPORT_ALL = """
-import importlib, pkgutil, eval_ratchet
-names = [m.name for m in pkgutil.walk_packages(eval_ratchet.__path__, "eval_ratchet.")]
+import importlib, pkgutil, togi
+names = [m.name for m in pkgutil.walk_packages(togi.__path__, "togi.")]
 for name in names:
     try:
         importlib.import_module(name)
     except ImportError as exc:
         missing = exc if isinstance(exc, ModuleNotFoundError) else exc.__context__
-        if not isinstance(missing, ModuleNotFoundError) or (missing.name or "").startswith("eval_ratchet"):
+        if not isinstance(missing, ModuleNotFoundError) or (missing.name or "").startswith("togi"):
             raise
 print(len(names))
 """
@@ -50,7 +50,7 @@ def without_o_path(
 def cli_without_o_path(
     cwd: Path, *args: str, env: dict[str, str] | None = None
 ) -> subprocess.CompletedProcess[str]:
-    code = f"import sys\nsys.argv = ['eval-ratchet', *{list(args)!r}]\nfrom eval_ratchet.cli import main\nmain()\n"
+    code = f"import sys\nsys.argv = ['togi', *{list(args)!r}]\nfrom togi.cli import main\nmain()\n"
     return without_o_path(code, cwd, env)
 
 
@@ -71,7 +71,7 @@ def test_given_no_o_path_when_version_init_validate_and_report_run_then_each_suc
     version = cli_without_o_path(tmp_path, "--version", env=env)
     assert (version.returncode, version.stdout.strip()) == (
         0,
-        f"eval-ratchet {eval_ratchet.__version__}",
+        f"togi {togi.__version__}",
     ), version.stderr
     work = tmp_path / "empty"
     work.mkdir()
@@ -102,7 +102,7 @@ def chain_tree(tmp_path: Path) -> Path:
 
 def chains_without_o_path(root: Path, rels: list[str]) -> list[object]:
     code = (
-        "import json\nfrom pathlib import Path\nfrom eval_ratchet.config import resolve_chain\n"
+        "import json\nfrom pathlib import Path\nfrom togi.config import resolve_chain\n"
         f"print(json.dumps([resolve_chain(Path({str(root)!r}), r) for r in {rels!r}]))\n"
     )
     out = without_o_path(code, root)
@@ -134,8 +134,8 @@ def test_given_no_o_path_when_a_chain_passes_a_directory_with_no_read_bit_then_a
     (root / "checks" / "sub").chmod(0o100)
     try:
         code = (
-            "from pathlib import Path\nfrom eval_ratchet.config import resolve_chain\n"
-            "from eval_ratchet.errors import ConfigError\n"
+            "from pathlib import Path\nfrom togi.config import resolve_chain\n"
+            "from togi.errors import ConfigError\n"
             f"try:\n    resolve_chain(Path({str(root)!r}), 'checks/run.sh')\n"
             "except ConfigError as exc:\n    print(exc.exit_code, exc)\n"
         )
@@ -156,8 +156,8 @@ def test_given_no_o_path_when_a_restore_meets_a_directory_with_no_read_bit_then_
     (clone / "checks" / "a.sh").write_text("exit 1\n")
     (clone / "checks").chmod(0o100)
     code = (
-        "from pathlib import Path\nfrom eval_ratchet.errors import EnvironmentRefused\n"
-        "from eval_ratchet.seal import SealedClone, restore_protected\n"
+        "from pathlib import Path\nfrom togi.errors import EnvironmentRefused\n"
+        "from togi.seal import SealedClone, restore_protected\n"
         f"clone = SealedClone(base=Path({str(tmp_path)!r}), path=Path({str(clone)!r}), "
         f"home=Path({str(tmp_path)!r}), commit={commit!r}, template=Path({str(template)!r}))\n"
         "try:\n    restore_protected(clone, ['checks'], [])\n"

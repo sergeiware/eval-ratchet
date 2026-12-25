@@ -13,12 +13,12 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from eval_ratchet import load_config
-from eval_ratchet.judges import blocking_refusals
-from eval_ratchet.records import JudgeCalibration
 from tests.agents import needs_bwrap
 from tests.helpers import cli_json, write_case
 from tests.judging import DECISION, PAIRWISE, JudgedProject, judge_case
+from togi import load_config
+from togi.judges import blocking_refusals
+from togi.records import JudgeCalibration
 
 POLICY = f"""
 [judges]

@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from eval_ratchet.records import Comparison, PromotionRefused, require_promotable
 from tests.agents import needs_bwrap
 from tests.helpers import cli
 from tests.runs import Project, compare, compare_project, fixture_run, pair_key
+from togi.records import Comparison, PromotionRefused, require_promotable
 
 CONTROL = '\n[[suites]]\nname = "ctl"\ntrials = 2\n'
 CASES = {("s", "guard"): "check.sh", ("ctl", "unrelated"): "other.sh"}

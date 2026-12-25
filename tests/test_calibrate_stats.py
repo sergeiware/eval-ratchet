@@ -15,8 +15,8 @@ from __future__ import annotations
 
 import pytest
 
-from eval_ratchet.bounds import rate_lower_bound
-from eval_ratchet.calibrate import gwet_ac1
+from togi.bounds import rate_lower_bound
+from togi.calibrate import gwet_ac1
 
 
 def table(both: int, first_only: int, second_only: int, neither: int) -> list[tuple[bool, bool]]:

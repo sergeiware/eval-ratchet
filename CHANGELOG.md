@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+Breaking changes, before 1.0:
+
+- Renamed: the project is now `togi` (`sergeiware/togi`). The distribution, CLI, Python import,
+  MCP server, Claude Code plugin and skill, and OTLP service name are `togi`. The config file is
+  `togi.toml`, the init template's records directory is `~/.local/state/togi/<project>`, the
+  entry-point groups are `togi.runners` and `togi.graders`, the base error is `TogiError`, the
+  release files are `togi-<version>-py3-none-any.whl` and `togi-<version>.tar.gz`. Nothing reads
+  the old names: rename a repository's `eval-ratchet.toml`, move its records directory and
+  reinstall the tool. The record signature domain is unchanged, so records written by earlier
+  releases still verify.
+
 ## 0.3.0 (2026-12-11)
 
 Breaking changes, before 1.0:

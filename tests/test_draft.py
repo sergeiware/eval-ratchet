@@ -1,4 +1,4 @@
-"""`eval-ratchet run --draft`: unadmitted cases run, and nothing accepts what a draft writes."""
+"""`togi run --draft`: unadmitted cases run, and nothing accepts what a draft writes."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from eval_ratchet.records import Comparison
-from eval_ratchet.store import Store
 from tests.agents import needs_bwrap
 from tests.conftest import REPO_ROOT
 from tests.helpers import cli, write_case, write_config
+from togi.records import Comparison
+from togi.store import Store
 
 PASSING = 'prompt = "true"\n[[graders]]\ntype = "exit_code"\nspec = { equals = 0 }\n'
 NO_BLOCKING = (

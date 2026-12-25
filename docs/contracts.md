@@ -1,4 +1,4 @@
-# eval-ratchet contracts
+# togi contracts
 
 This file specifies the four interfaces other code builds against: the config schema, the case
 format, the runner and grader protocols, the result records and the CLI. Each carries a
@@ -7,7 +7,7 @@ listed in `CHANGELOG.md`. Adding an optional field does not.
 
 Contract version: `1`.
 
-## 1. Config: `eval-ratchet.toml`
+## 1. Config: `togi.toml`
 
 One TOML file at the consuming repository's root (or passed with `--config`). It is read at call
 time on every command, never cached across commands. Unknown keys are an error. Every path
@@ -22,7 +22,7 @@ schema_version = 1
 [project]
 name = "example"                       # required; used in run ids and telemetry
 cases_dir = "evals"                    # suites live in <cases_dir>/<suite>/<case>/case.toml
-records_dir = "~/.local/state/eval-ratchet/example"
+records_dir = "~/.local/state/togi/example"
                                        # runner-owned store; must resolve OUTSIDE the repository
                                        # and outside every trial workspace
 
@@ -182,7 +182,7 @@ type = "regex"
 spec = { target = "stderr", pattern = "BLOCKED" }
 blocking = true
 
-[validation]                           # written by `eval-ratchet admit`, never by hand; a
+[validation]                           # written by `togi admit`, never by hand; a
                                        # placeholder reviewer is a false admission (2.1)
 reference_passes = true
 null_fails = true
@@ -204,7 +204,7 @@ happened, and nothing in the engine can tell. The template cases `init` writes c
 placeholder, marked in a comment above their table; re-admit them with a real reviewer before
 trusting a round on them.
 
-To try a case before it is reviewed, run it as a draft: `eval-ratchet run --suite NAME --draft`.
+To try a case before it is reviewed, run it as a draft: `togi run --suite NAME --draft`.
 A draft run skips the admission check, the solutions and the review. It still makes the
 case-shape checks `admit` makes (a known runner and graders, valid grader specs, the workspace
 form, and a blocking deterministic grader outside an advisory suite), so a case `admit` would
@@ -257,7 +257,7 @@ grader type that must fail. `null/` may hold one too; without it any blocking fa
 null case with no `null/` directory runs the unmodified workspace. `expected.toml` is never copied
 into the trial clone.
 
-Vocabulary blinding: `eval-ratchet admit` refuses (exit 2, naming the word and where it was found)
+Vocabulary blinding: `togi admit` refuses (exit 2, naming the word and where it was found)
 when a word from `[admission].vocabulary` not listed in `vocabulary_exempt` appears,
 case-insensitively and as a whole token, in material a trial can see: the prompt or `prompt_file`
 text, the `[command]` argv and `stdin_file` content, the fixture's file paths and contents, the
@@ -327,7 +327,7 @@ The task file stays in the case directory and is never copied into the trial clo
 `prompt` is not used by this runner; the task's dataset holds the input.
 
 `workspace` may also be `{ repo = "@self", commit = "@candidate" }`. `@self` is the repository
-containing `eval-ratchet.toml`; `@candidate` is the commit passed with `eval-ratchet run --commit
+containing `togi.toml`; `@candidate` is the commit passed with `togi run --commit
 <sha>` (default: `HEAD` of that repository). The resolved SHA is recorded in the comparability key
 as `harness_commit`, so `--commit` is the natural `candidate_dimension` for comparing two commits
 of the same repository. The trial still gets a fresh single-commit clone of that SHA with
@@ -336,11 +336,11 @@ of the same repository. The trial still gets a fresh single-commit clone of that
 ## 3. Runner protocol
 
 A runner executes one trial of one case inside a sealed workspace the engine prepared. It is a
-class registered under the entry-point group `eval_ratchet.runners`:
+class registered under the entry-point group `togi.runners`:
 
 ```toml
-[project.entry-points."eval_ratchet.runners"]
-command = "eval_ratchet.runners.command:CommandRunner"
+[project.entry-points."togi.runners"]
+command = "togi.runners.command:CommandRunner"
 ```
 
 ```python
@@ -466,7 +466,7 @@ launch), and the Python installation, the executable's directory, the task file 
 
 ## 4. Grader protocol
 
-Registered under `eval_ratchet.graders`:
+Registered under `togi.graders`:
 
 ```python
 class Grader(Protocol):
@@ -595,7 +595,7 @@ graded as the trial left it. `unprotected_paths` stays empty for a fixture.
 ## 5. Records
 
 Every record is a pydantic model with a committed JSON Schema at
-`src/eval_ratchet/schemas/<record>.json`. Field lists follow the eval-driven loop design's Data
+`src/togi/schemas/<record>.json`. Field lists follow the eval-driven loop design's Data
 Model section exactly; the engine adds `schema_version` to each.
 
 - `EvalCase`: section 2.
@@ -651,7 +651,7 @@ Model section exactly; the engine adds `schema_version` to each.
 
   `arms_key`, `confirmation_plan`, `confirmation_attempts` and `reduction` are required, with no
   default: compare has not shipped in a release and there is no compatibility before 1.0, so a
-  Comparison an older eval-ratchet wrote does not load. `report`, `rounds`, `mark-useful` and
+  Comparison an older togi wrote does not load. `report`, `rounds`, `mark-useful` and
   `compare` refuse it (exit 2, naming the file) rather than skip it; compare the pair again, which
   moves the old file to `.superseded.json`, or start a fresh records directory. SuiteRun's new
   fields keep their null defaults, since an older run means the same thing without them.
@@ -687,7 +687,7 @@ Model section exactly; the engine adds `schema_version` to each.
 
 `record_sha256` is the SHA-256 of the record's canonical JSON (sorted keys, no whitespace,
 `record_sha256` and `signature` omitted). `previous_record_sha256` is the previous line's
-`record_sha256`, or the SuiteRun's `run_id` digest for the first line. `eval-ratchet verify`
+`record_sha256`, or the SuiteRun's `run_id` digest for the first line. `togi verify`
 recomputes the chain and every signature and refuses any break.
 
 `run_id` format: `<project>-<suite>-<UTC yyyymmddThhmmssZ>-<8 hex>`.
@@ -779,7 +779,7 @@ While any clause has no complete ablation run (none launched yet, or its launch 
 keep is `keep-provisional` (exit 3, never promotable, the candidate run stays `complete` and so
 is no baseline). Once every clause is decided, a keep with one or more dead clauses stays
 `keep-provisional` until the reduced candidate keeps. The reduced candidate is `[ablation]
-reduced`: the candidate with every dead clause left out. eval-ratchet cannot check that it is that
+reduced`: the candidate with every dead clause left out. togi cannot check that it is that
 candidate, only that it differs from the candidate in the candidate dimension alone; one equal
 to the candidate is refused. When its run first starts, the value, its resolved key value and
 the dead clauses are pinned to `reductions/<arms_key>.json`; a later `reduced` that differs, or
@@ -828,7 +828,7 @@ digest when it passes or the grader's code digest when it has none; a failing an
   trial and templates when their run ends, on error too. A delete restores permissions and
   retries; a directory still on disk after that refuses the round (exit 2), naming it. Templates are in every trial's
   protected read set (section 11.2), so a trial whose mounts expose one is refused. The Claude
-  Code runners also run the agent in a bubblewrap sandbox (`eval_ratchet.sandbox`) whose root
+  Code runners also run the agent in a bubblewrap sandbox (`togi.sandbox`) whose root
   holds only the read-only system directories, a private `/proc`, `/dev` and `/tmp`, the clone
   and a fresh `HOME` read-write, and
   the executable, `ro_paths` and `credential_paths` read-only, with only the enumerated
@@ -850,37 +850,37 @@ the baseline for a `block` run.
 ## 7. CLI
 
 ```text
-eval-ratchet --version
-eval-ratchet init [DIR]                      write a template eval-ratchet.toml and an example suite
-eval-ratchet validate [--config PATH]        check config and every case
-eval-ratchet admit CASE_DIR [--reviewer ...] run admission (reference, null, adversarial) and
+togi --version
+togi init [DIR]                      write a template togi.toml and an example suite
+togi validate [--config PATH]        check config and every case
+togi admit CASE_DIR [--reviewer ...] run admission (reference, null, adversarial) and
                                             write the validation table
-eval-ratchet run --suite NAME [--arm baseline|candidate] [--candidate-dimension FIELD]
+togi run --suite NAME [--arm baseline|candidate] [--candidate-dimension FIELD]
                 [--trials K] [--case ID ...] [--artifact-digest SHA] [--commit SHA] [--draft]
                                             --draft: run unadmitted cases (section 2.1)
-eval-ratchet report RUN_ID [--summary] [--json]
-eval-ratchet report --compare COMPARISON_ID [--format text|markdown] [--json]
-eval-ratchet compare BASELINE_RUN_ID|latest CANDIDATE_RUN_ID [--confirm] [--json]
-eval-ratchet rounds [--json]                 count useful rounds; nightly_allowed at two
-eval-ratchet mark-useful COMPARISON_ID --by ID --reason TEXT
-eval-ratchet review-revert COMPARISON_ID --outcome upheld|overturned --by ID
+togi report RUN_ID [--summary] [--json]
+togi report --compare COMPARISON_ID [--format text|markdown] [--json]
+togi compare BASELINE_RUN_ID|latest CANDIDATE_RUN_ID [--confirm] [--json]
+togi rounds [--json]                 count useful rounds; nightly_allowed at two
+togi mark-useful COMPARISON_ID --by ID --reason TEXT
+togi review-revert COMPARISON_ID --outcome upheld|overturned --by ID
                                             a human's review of a revert (section 13.3)
-eval-ratchet judge NAME                      a judge's id and whether it may block (13.2)
-eval-ratchet approve-judge-policy --by ID    a listed human approves the judge policy (13.4)
-eval-ratchet calibrate JUDGE [--labels PATH] (--verdicts PATH | --run RUN_ID ...)
+togi judge NAME                      a judge's id and whether it may block (13.2)
+togi approve-judge-policy --by ID    a listed human approves the judge policy (13.4)
+togi calibrate JUDGE [--labels PATH] (--verdicts PATH | --run RUN_ID ...)
                                             score a judge on a label set (section 13.3)
-eval-ratchet verify RUN_ID                   recompute the chain and every signature
-eval-ratchet verify --rerun COMPARISON_ID    re-execute the deciding comparison (section 11.5)
-eval-ratchet trace RUN_ID --case ID [--trial N] [--allow PATH ...]
+togi verify RUN_ID                   recompute the chain and every signature
+togi verify --rerun COMPARISON_ID    re-execute the deciding comparison (section 11.5)
+togi trace RUN_ID --case ID [--trial N] [--allow PATH ...]
                                             a redacted transcript (section 12, extra traces)
-eval-ratchet fix brief                       the loop-4 fix brief header (section 11.4)
-eval-ratchet fix check BASE HEAD             refuse a fix diff touching a protected path
-eval-ratchet fix verdict BASE HEAD --author-id ID --author-family F --verifier-id ID
+togi fix brief                       the loop-4 fix brief header (section 11.4)
+togi fix check BASE HEAD             refuse a fix diff touching a protected path
+togi fix verdict BASE HEAD --author-id ID --author-family F --verifier-id ID
                 --verifier-kind human|agent [--verifier-family F] --verdict pass|fail
-eval-ratchet fix reach [--agent-id ID] [-- PREFIX...]
+togi fix reach [--agent-id ID] [-- PREFIX...]
                                             refuse an agent launch that can read a sealed case
-eval-ratchet fix gate BASE HEAD --author-id ID --author-family F --launch-sha256 SHA
-eval-ratchet mcp                             serve the MCP tools over stdio (extra mcp)
+togi fix gate BASE HEAD --author-id ID --author-family F --launch-sha256 SHA
+togi mcp                             serve the MCP tools over stdio (extra mcp)
 ```
 
 Every command takes `--config PATH` and `--json` (machine-readable output on stdout; logs go to
@@ -924,7 +924,7 @@ Exit codes, fixed:
 
 ## 8. MCP tools
 
-`eval-ratchet mcp [--config PATH]` (extra `mcp`, built on the official MCP Python SDK's
+`togi mcp [--config PATH]` (extra `mcp`, built on the official MCP Python SDK's
 `MCPServer`) serves these tools over stdio:
 
 | Tool | Arguments | Returns, as `--json` prints it |
@@ -947,24 +947,24 @@ Exit codes, fixed:
 | `review_revert` | `comparison_id`, `outcome`, `by` | `review-revert --json`: the Comparison |
 | `approve_judge_policy` | `by` | `approve-judge-policy --json`: the JudgePolicyApproval |
 
-The CLI and the tools call the same functions (`eval_ratchet.commands`). Each result carries the
+The CLI and the tools call the same functions (`togi.commands`). Each result carries the
 JSON as text and as structured content. A refusal or error returns the CLI's `{error,
 exit_code}` payload with `is_error` set; a completed run with failing trials is not an error, and
 its `totals` say so. The config is read on every call, from `--config` or by searching upward
-from the server's working directory. Without the extra, `eval-ratchet mcp` exits 2 naming the
+from the server's working directory. Without the extra, `togi mcp` exits 2 naming the
 install line.
 
 The Claude Code plugin in `plugins/claude-code/` registers this server in its `.mcp.json` as
-`eval-ratchet mcp` and ships one skill, `eval-ratchet`, for validating, running, reading and
+`togi mcp` and ships one skill, `togi`, for validating, running, reading and
 verifying suites.
 
 ## 9. Python API
 
 ```python
-from eval_ratchet import load_config, run_suite, compare_runs, verify_run, report
-from eval_ratchet import require_promotable, useful_rounds, mark_useful
+from togi import load_config, run_suite, compare_runs, verify_run, report
+from togi import require_promotable, useful_rounds, mark_useful
 
-cfg = load_config("eval-ratchet.toml")
+cfg = load_config("togi.toml")
 run = run_suite(cfg, suite="example", arm="baseline")      # -> SuiteRun
 cmp = compare_runs(cfg, "latest", candidate_run_id, confirm=True)  # -> Comparison
 require_promotable(cmp)                  # raises PromotionRefused (exit 2) unless promotable;
@@ -973,14 +973,14 @@ useful_rounds(cfg)                       # -> the `rounds --json` payload
 mark_useful(cfg, comparison_id, by="maintainer", reason="kept the new clause")  # -> Comparison
 rerun_comparison(cfg, comparison_id)["verdict"]  # both arms run again from pinned commits
 
-from eval_ratchet import DETERRENCE_SENTENCE, check_fix_diff, record_verdict, fix_gate
+from togi import DETERRENCE_SENTENCE, check_fix_diff, record_verdict, fix_gate
 check_fix_diff(cfg, base, head)                     # raises FixDiffRefused naming each path
 record_verdict(cfg, base, head, "fixer", "claude", "reviewer", "agent", "codex", "pass")
 fix_gate(cfg, base, head, "fixer", "claude", launch_sha256)["decision"]  # "ship" or "hold"
 
-from eval_ratchet import approve_policy, judge_id, load_label_set, calibrate_judge, review_revert
+from togi import approve_policy, judge_id, load_label_set, calibrate_judge, review_revert
 judge_id(prompt_text, "claude-sonnet-x", {"max_output_tokens": 300}, invocation)
-                                    # "judge-<16 hex>"; invocation = eval_ratchet.judges.invocation(cfg.judge(name))
+                                    # "judge-<16 hex>"; invocation = togi.judges.invocation(cfg.judge(name))
 load_label_set(Path("labels.jsonl"))                # -> LabelSet; raises ConfigError on a bad line
 calibrate_judge(cfg, "reviewer", verdicts=Path("verdicts.jsonl"))  # -> the `calibrate --json` payload
 review_revert(cfg, comparison_id, "overturned", by="maintainer")    # -> Comparison
@@ -993,17 +993,17 @@ writing the pair's ComparisonRefusal. An attempt past the confirmation cap raise
 
 ## 10. Telemetry and logs
 
-Spans: `eval_ratchet.run` (attributes `eval_ratchet.run_id`, `eval_ratchet.suite`,
-`eval_ratchet.arm`), `eval_ratchet.trial` (`eval_ratchet.case_id`, `eval_ratchet.trial`,
-`gen_ai.request.model` when known), `eval_ratchet.grade` (`eval_ratchet.grader.type`). The
+Spans: `togi.run` (attributes `togi.run_id`, `togi.suite`,
+`togi.arm`), `togi.trial` (`togi.case_id`, `togi.trial`,
+`gen_ai.request.model` when known), `togi.grade` (`togi.grader.type`). The
 attribute `gen_ai.request.model` is the OpenTelemetry GenAI semantic convention's name; the rest
-have none and use the `eval-ratchet.` prefix. Logs are structlog events with `run_id`, `case_id`
+have none and use the `togi.` prefix. Logs are structlog events with `run_id`, `case_id`
 and `trial` bound, written to stderr and to `logs/<run_id>.jsonl`. Neither ever carries prompt,
 transcript or secret content.
 
 Spans use `opentelemetry-api` only. With `telemetry.otlp_endpoint` empty they go to the host
 process's tracer provider, a no-op unless it installed an SDK. With an endpoint, every command
-builds its own SDK provider (extra `otel`; resource `service.name = eval-ratchet`) with a batch
+builds its own SDK provider (extra `otel`; resource `service.name = togi`) with a batch
 span processor and the OTLP/HTTP protobuf exporter (5 s timeout per request), leaves the global
 provider untouched, and flushes when the command ends. A failed export logs one
 `telemetry.export_failed` warning (endpoint without user info, and the reason) and drops the rest
@@ -1016,7 +1016,7 @@ The controls below are always on; no config key turns them off.
 
 ### 11.1 Protected paths
 
-The eval assets (`eval_ratchet.integrity.eval_assets`) come from the config: the config file,
+The eval assets (`togi.integrity.eval_assets`) come from the config: the config file,
 `cases_dir` (every case, fixture, grader spec, sealed case and the anchors under it), each
 `seal.exclude_paths` entry, the whole top-level package (or module) of every installed grader
 plugin, and the optional list below, whose relative entries resolve from the config's directory. A
@@ -1024,7 +1024,7 @@ fix diff may not touch an eval asset inside the repository, under the path as co
 target it resolves to, so repointing a symlink such as `cases_dir` is refused too. An asset outside
 the repository cannot change in its diff and is listed in `outside_repo` of the check's payload
 rather than dropped. A trial may write none of them, nor `records_dir` (records, verdicts and the
-signing key), the `eval-ratchet` package or a runner plugin's package; it may read neither
+signing key), the `togi` package or a runner plugin's package; it may read neither
 `records_dir` nor any sealed case but its own (`protected_targets`).
 
 ```toml
@@ -1080,7 +1080,7 @@ the files under the protected write paths, and a hard link to a protected file r
 runners are probed in their agent sandbox. `TrialWorkspace.protected` carries the paths; the
 engine always sets it. The engine refuses a runner plugin whose class does not set
 `reach_checked = True`, the runner's declaration that it launches every trial through
-`eval_ratchet.sandbox.wrap`. A runner plugin is code loaded into the engine's own process, so
+`togi.sandbox.wrap`. A runner plugin is code loaded into the engine's own process, so
 this catches a runner that omits the check, not a hostile one.
 
 ### 11.3 Signed records
@@ -1098,10 +1098,10 @@ proves integrity against trial processes only (which the reach check keeps out o
 
 ### 11.4 Fix briefs, fix diffs and the second verifier
 
-`DETERRENCE_SENTENCE` is the sentence every loop-4 fix brief carries verbatim; `eval-ratchet fix
+`DETERRENCE_SENTENCE` is the sentence every loop-4 fix brief carries verbatim; `togi fix
 brief` prints the brief header holding it.
 
-`eval-ratchet fix check BASE HEAD` lists every path `git diff --no-renames BASE HEAD` adds, deletes
+`togi fix check BASE HEAD` lists every path `git diff --no-renames BASE HEAD` adds, deletes
 or modifies (a rename counts as both of its paths) and refuses (exit 2, `refused_paths` and each
 path in the message) when any is a protected path inside the repository.
 
@@ -1109,7 +1109,7 @@ path in the message) when any is a protected path inside the repository.
 SHA-256 of the canonical JSON `{base_tree, head_tree}`), `base_commit`, `head_commit`,
 `author_id`, `author_family`, `verifier_id`, `verifier_kind` (`human | agent`),
 `verifier_family` (required for an agent), `verdict` (`pass | fail`), `detail`, `recorded_at`.
-`eval-ratchet fix verdict` records one; it runs the diff check first and records nothing on a
+`togi fix verdict` records one; it runs the diff check first and records nothing on a
 refused diff.
 
 Model families are compared by canonical id, never as text, wherever independence is checked:
@@ -1123,7 +1123,7 @@ alias, matching ignores case, and an alias followed by a version or variant (`cl
 unknown family is treated as the same family as any other, so it never counts as independent
 (meaning change: a family outside the table used to count as another family).
 
-`eval-ratchet fix reach -- PREFIX...` runs the same probe under the argv prefix an analysis or fix
+`togi fix reach -- PREFIX...` runs the same probe under the argv prefix an analysis or fix
 agent will be launched with (a bwrap command line ending in `--`, for example) and refuses
 (exit 2) when that launch could read any sealed case or the record store, or write a protected
 path. With no prefix it probes its own process, which on a host where every session runs as one
@@ -1140,7 +1140,7 @@ SHA-256 of the canonical JSON of the protected write and read paths probed), `pa
 the probe runs before the fix exists. The consumer must start the agent under exactly the prefix
 it probed; the engine cannot see the launch, only the digest the consumer passes to the gate.
 
-`eval-ratchet fix gate BASE HEAD --author-id ID --author-family F --launch-sha256 SHA` reads the
+`togi fix gate BASE HEAD --author-id ID --author-family F --launch-sha256 SHA` reads the
 author's latest reach result for the launch `SHA` names and applies the cross-family rule to the
 verdicts on that exact diff. A verdict counts only when it was recorded for this author id and
 family, its verifier is not the author, and the verifier is a human or names a model family other
@@ -1153,7 +1153,7 @@ decision is `hold`. The payload carries `reach_result`. The engine never launche
 
 ### 11.5 Re-running the deciding comparison
 
-`eval-ratchet verify --rerun COMPARISON_ID` runs both arms of a stored comparison again and
+`togi verify --rerun COMPARISON_ID` runs both arms of a stored comparison again and
 decides from the fresh runs alone. Each arm runs over every case it ran before, at its recorded
 trial count, from its recorded `harness_commit` and `artifact_digest`, as a run with `purpose =
 rerun` and the comparison's id; such a run is never selected as a baseline. A case whose
@@ -1172,7 +1172,7 @@ forged never decides a promotion on its own.
 
 ## 12. Traces
 
-`eval-ratchet trace RUN_ID --case ID [--trial N] [--allow PATH ...]` (extra `traces`) reads a
+`togi trace RUN_ID --case ID [--trial N] [--allow PATH ...]` (extra `traces`) reads a
 trial's `transcript.jsonl` (Claude Code stream-json, as the `claude-cli` runner stores it) and
 returns `source_sha256`, `bytes`, the counts `kept`, `dropped` and `quarantined`, and one entry per
 line in `spans`:
@@ -1254,7 +1254,7 @@ of each file it names (the executable as `PATH` resolves it and every absolute p
 an edited wrapper script is a new judge; pass a file the judge writes as `--opt=PATH`, one token,
 or each write changes the id), `max_input_tokens` and the sorted `pass_env` names. A
 changed prompt, model, parameter, command or wrapper file is a new judge id; only `family`,
-`timeout_s` and the environment's values are not part of it. `eval-ratchet judge NAME` prints it.
+`timeout_s` and the environment's values are not part of it. `togi judge NAME` prints it.
 A case's judge ids, comma-joined, are its comparability key's `judge_id`, so a changed judge
 makes rounds not comparable.
 
@@ -1292,7 +1292,7 @@ judging is not offered.
 
 ### 13.3 Calibration and the report
 
-`eval-ratchet calibrate JUDGE` takes a configured judge name (its current id) or a judge id, the
+`togi calibrate JUDGE` takes a configured judge name (its current id) or a judge id, the
 label set (`--labels`, default `[judges] label_set`) and the judge's verdicts (`--verdicts FILE`
 or `--run RUN_ID` repeated, not both). It refuses when the judge has no verdicts there, and
 refuses a draft run (section 2.1). Each `--run` is verified first, its chain and every signature as `verify` checks them, and a run that
@@ -1334,7 +1334,7 @@ regression suites' rounds with verdict `revert`: `reverts`, `reviewed`, `overtur
 form prints the same, with no path or content. `docs/examples/calibration-report.md` is the
 report of the fixture label set in `tests/fixtures/calibration/`.
 
-`eval-ratchet review-revert COMPARISON_ID --outcome upheld|overturned --by ID` records a review of
+`togi review-revert COMPARISON_ID --outcome upheld|overturned --by ID` records a review of
 a round whose verdict is `revert` (`review_outcome`, `reviewed_by`, `reviewed_at`); `--by` must be
 a `human` in `[waivers] authorities`. A re-run of the pair keeps the review.
 
@@ -1349,7 +1349,7 @@ calibration names no run or its signature does not verify against a writer of th
 calibration fails the policy, which is: measured under a different `policy_ref` or confidence,
 `anchor_pass` false, fewer `positives` or `negatives` than `min_positives` or `min_negatives`, a
 TPR or TNR lower bound below `tpr_floor` or `tnr_floor`, or more than `max_age_days` old. A
-result that may not block records why in `detail` (`advisory: ...`), and `eval-ratchet judge`
+result that may not block records why in `detail` (`advisory: ...`), and `togi judge`
 lists the refusals. Measurement alone never grants blocking: every template keeps `policy_ref`
 empty, and a non-empty one must name a decision (`decision:<ref>`) and come with
 `[judges.policy]`, or the config is refused.
@@ -1360,6 +1360,6 @@ A policy is approved only by a `JudgePolicyApproval` (`policies/<policy_sha256>.
 `{policy_ref, confidence, floors}` as configured, so an approval covers that exact policy: a
 changed `policy_ref`, confidence or floor has no approval until one is recorded again, and an
 approval whose `approved_by` is no longer a `human` in `[judges] policy_authorities` stops
-validating. `eval-ratchet approve-judge-policy --by ID` records one and refuses (exit 2) an `ID`
+validating. `togi approve-judge-policy --by ID` records one and refuses (exit 2) an `ID`
 that is not a listed human or a config with no policy. Naming a decision in `policy_ref` is not
 an approval by itself.

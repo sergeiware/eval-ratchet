@@ -1,4 +1,4 @@
-"""`eval-ratchet report --compare ID --format markdown`: the advisory report a consumer posts on a
+"""`togi report --compare ID --format markdown`: the advisory report a consumer posts on a
 pull request. Verdict first, then decisive cases, changed-not-decisive cases with both pass
 counts and bounds, cost and wall time per solved case, and refusals; never prompt, transcript,
 secret or host-path content."""

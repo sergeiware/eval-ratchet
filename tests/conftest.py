@@ -8,9 +8,9 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 IDENTITY = {
-    "GIT_AUTHOR_NAME": "eval-ratchet-tests",
+    "GIT_AUTHOR_NAME": "togi-tests",
     "GIT_AUTHOR_EMAIL": "tests@example.invalid",
-    "GIT_COMMITTER_NAME": "eval-ratchet-tests",
+    "GIT_COMMITTER_NAME": "togi-tests",
     "GIT_COMMITTER_EMAIL": "tests@example.invalid",
 }
 

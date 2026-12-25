@@ -10,9 +10,9 @@ from typing import Any
 
 import pytest
 
-from eval_ratchet.store import Store
 from tests.agents import needs_bwrap
 from tests.helpers import cli, write_case, write_config
+from togi.store import Store
 
 needs_mcp = pytest.mark.skipif(
     importlib.util.find_spec("mcp") is None, reason="the mcp extra is not installed"
@@ -40,7 +40,7 @@ def project(tmp_path: Path) -> Path:
 def call(cfg: Path, tool: str, args: dict[str, Any] | None = None) -> Any:
     from mcp import Client
 
-    from eval_ratchet.mcp_server import build_server
+    from togi.mcp_server import build_server
 
     async def go() -> Any:
         async with Client(build_server(cfg)) as client:
@@ -76,7 +76,7 @@ def test_given_the_server_when_tools_are_listed_then_they_are_the_contract_tools
 ) -> None:
     from mcp import Client
 
-    from eval_ratchet.mcp_server import build_server
+    from togi.mcp_server import build_server
 
     async def go() -> Any:
         async with Client(build_server(project(tmp_path))) as client:
@@ -168,7 +168,7 @@ def test_given_no_mcp_extra_when_mcp_is_started_then_it_exits_2_naming_the_extra
 ) -> None:
     monkeypatch.setitem(sys.modules, "mcp", None)
     monkeypatch.setitem(sys.modules, "mcp.server", None)
-    monkeypatch.delitem(sys.modules, "eval_ratchet.mcp_server", raising=False)
+    monkeypatch.delitem(sys.modules, "togi.mcp_server", raising=False)
     result = cli("mcp", "--config", str(project(tmp_path)))
     assert result.exit_code == 2
-    assert "uv tool install 'eval-ratchet[mcp]'" in result.stderr
+    assert "uv tool install 'togi[mcp]'" in result.stderr

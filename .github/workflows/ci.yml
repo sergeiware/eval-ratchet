@@ -25,7 +25,7 @@ jobs:
           python-version: "3.12"
       - name: Configure git identity for test repositories
         run: |
-          git config --global user.name "eval-ratchet-ci"
+          git config --global user.name "togi-ci"
           git config --global user.email "ci@example.invalid"
       - name: Install bubblewrap for the trial sandbox tests
         run: sudo apt-get update -q && sudo apt-get install -y -q bubblewrap
@@ -48,7 +48,7 @@ jobs:
           python-version: "3.11"
       - name: Configure git identity for test repositories
         run: |
-          git config --global user.name "eval-ratchet-ci"
+          git config --global user.name "togi-ci"
           git config --global user.email "ci@example.invalid"
       - name: Install bubblewrap for the trial sandbox tests
         run: sudo apt-get update -q && sudo apt-get install -y -q bubblewrap
@@ -71,7 +71,7 @@ jobs:
           python-version: "3.12"
       - name: Configure git identity for test repositories
         run: |
-          git config --global user.name "eval-ratchet-ci"
+          git config --global user.name "togi-ci"
           git config --global user.email "ci@example.invalid"
       - run: uv sync --all-extras
       - name: Run --version, init and validate in an empty directory
@@ -80,9 +80,9 @@ jobs:
         run: |
           mkdir -p "$HOME" "$RUNNER_TEMP/smoke"
           cd "$RUNNER_TEMP/smoke"
-          "$GITHUB_WORKSPACE/.venv/bin/eval-ratchet" --version
-          "$GITHUB_WORKSPACE/.venv/bin/eval-ratchet" init
-          "$GITHUB_WORKSPACE/.venv/bin/eval-ratchet" validate
+          "$GITHUB_WORKSPACE/.venv/bin/togi" --version
+          "$GITHUB_WORKSPACE/.venv/bin/togi" init
+          "$GITHUB_WORKSPACE/.venv/bin/togi" validate
       - run: uv run pytest
 
   # The release files: built once, smoke-tested as a user installs them, and kept as the `dist`
@@ -109,8 +109,8 @@ jobs:
           uv venv "$RUNNER_TEMP/smoke-venv"
           uv pip install --python "$RUNNER_TEMP/smoke-venv/bin/python" dist/*.whl
           cd "$RUNNER_TEMP/smoke"
-          "$RUNNER_TEMP/smoke-venv/bin/eval-ratchet" init
-          "$RUNNER_TEMP/smoke-venv/bin/eval-ratchet" run --suite example
+          "$RUNNER_TEMP/smoke-venv/bin/togi" init
+          "$RUNNER_TEMP/smoke-venv/bin/togi" run --suite example
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dist

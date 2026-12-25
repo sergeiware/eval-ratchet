@@ -1,13 +1,13 @@
 # Example calibration report
 
-This is what `eval-ratchet calibrate` prints for the fixture label set in
+This is what `togi calibrate` prints for the fixture label set in
 `tests/fixtures/calibration/`: 33 label lines from two labellers over 19 units, and 20 verdicts
 from one judge. The JSON form of the same report, from `--json`, is
 `tests/fixtures/calibration/report.json`. A test reruns the command on the fixture and fails
 when either file drifts from what it prints.
 
 ```shell
-eval-ratchet calibrate judge-0123456789abcdef \
+togi calibrate judge-0123456789abcdef \
   --labels tests/fixtures/calibration/labels.jsonl \
   --verdicts tests/fixtures/calibration/verdicts.jsonl
 ```
@@ -45,4 +45,4 @@ How to read it:
   `--run RUN_ID`, the judge results the engine recorded in verified runs, writes the signed
   calibration that can let a judge block.
 - The false-revert rate is overturned reverts over reviewed reverts in the regression suites,
-  from the reviews `eval-ratchet review-revert` records. This project has none yet.
+  from the reviews `togi review-revert` records. This project has none yet.

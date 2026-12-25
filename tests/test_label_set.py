@@ -13,9 +13,9 @@ from typing import Any
 
 import pytest
 
-from eval_ratchet import load_label_set
-from eval_ratchet.calibrate import load_observations, score
-from eval_ratchet.errors import ConfigError
+from togi import load_label_set
+from togi.calibrate import load_observations, score
+from togi.errors import ConfigError
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "calibration"
 JUDGE = "judge-0123456789abcdef"

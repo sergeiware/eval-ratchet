@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from eval_ratchet import judge_id, load_config
-from eval_ratchet.judges import invocation
 from tests.helpers import cli_json, write_config
 from tests.judging import FAKE, PROMPT, budget_table, judge_table
+from togi import judge_id, load_config
+from togi.judges import invocation
 
 
 def judge_id_of(
@@ -83,7 +83,7 @@ def test_given_the_python_api_when_a_judge_id_is_computed_then_it_matches_the_co
     tmp_path: Path,
 ) -> None:
     configured = judge_id_of(tmp_path)
-    cfg = load_config(tmp_path / "p" / "eval-ratchet.toml")
+    cfg = load_config(tmp_path / "p" / "togi.toml")
     call = invocation(cfg.judge("reviewer"))
     assert call["argv"] == [sys.executable, str(FAKE)]
     assert set(call["files"]) == {sys.executable, str(FAKE)}

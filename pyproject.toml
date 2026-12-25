@@ -1,5 +1,5 @@
 [project]
-name = "eval-ratchet"
+name = "togi"
 dynamic = ["version"]
 description = "Config-driven eval engine that keeps a coding-agent harness change only when no reliable case got worse."
 readme = "README.md"
@@ -36,24 +36,24 @@ traces = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/sergeiwallace/eval-ratchet"
-Issues = "https://github.com/sergeiwallace/eval-ratchet/issues"
+Homepage = "https://github.com/sergeiware/togi"
+Issues = "https://github.com/sergeiware/togi/issues"
 
 [project.scripts]
-eval-ratchet = "eval_ratchet.cli:main"
+togi = "togi.cli:main"
 
-[project.entry-points."eval_ratchet.runners"]
-command = "eval_ratchet.runners.command:CommandRunner"
-claude-cli = "eval_ratchet.runners.claude_cli:ClaudeCliRunner"
-claude-plugin = "eval_ratchet.runners.claude_plugin:ClaudePluginRunner"
-inspect = "eval_ratchet.runners.inspect_task:InspectRunner"
+[project.entry-points."togi.runners"]
+command = "togi.runners.command:CommandRunner"
+claude-cli = "togi.runners.claude_cli:ClaudeCliRunner"
+claude-plugin = "togi.runners.claude_plugin:ClaudePluginRunner"
+inspect = "togi.runners.inspect_task:InspectRunner"
 
-[project.entry-points."eval_ratchet.graders"]
-exit_code = "eval_ratchet.graders.deterministic:ExitCodeGrader"
-command = "eval_ratchet.graders.deterministic:CommandGrader"
-file_exists = "eval_ratchet.graders.deterministic:FileExistsGrader"
-regex = "eval_ratchet.graders.deterministic:RegexGrader"
-llm = "eval_ratchet.judges:JudgeGrader"
+[project.entry-points."togi.graders"]
+exit_code = "togi.graders.deterministic:ExitCodeGrader"
+command = "togi.graders.deterministic:CommandGrader"
+file_exists = "togi.graders.deterministic:FileExistsGrader"
+regex = "togi.graders.deterministic:RegexGrader"
+llm = "togi.judges:JudgeGrader"
 
 [dependency-groups]
 dev = [
@@ -67,10 +67,10 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.version]
-path = "src/eval_ratchet/__init__.py"
+path = "src/togi/__init__.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/eval_ratchet"]
+packages = ["src/togi"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src", "tests", "scripts", "docs", "README.md", "LICENSE", "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md"]

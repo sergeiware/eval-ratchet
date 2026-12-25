@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from eval_ratchet.records import Comparison
-from eval_ratchet.store import Store
 from tests.helpers import cli_json
 from tests.runs import compare_project, fixture_run
+from togi.records import Comparison
+from togi.store import Store
 
 AUTHORITIES = '\n[waivers]\nauthorities = [{ id = "maintainer", kind = "human" }]\n'
 

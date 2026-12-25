@@ -1,4 +1,4 @@
-"""Spans and their OTLP export (contract section 10), driven through `eval-ratchet run`."""
+"""Spans and their OTLP export (contract section 10), driven through `togi run`."""
 
 from __future__ import annotations
 
@@ -14,9 +14,9 @@ from typing import Any
 
 import pytest
 
-from eval_ratchet import load_config, run_suite, telemetry, verify_run
 from tests.agents import needs_bwrap
 from tests.helpers import cli, write_case, write_config
+from togi import load_config, run_suite, telemetry, verify_run
 
 needs_otel = pytest.mark.skipif(
     importlib.util.find_spec("opentelemetry.sdk") is None
@@ -119,14 +119,14 @@ def test_given_a_collector_when_run_then_it_receives_the_contract_spans_and_no_p
                     spans[s.name] = {
                         a.key: a.value.string_value or a.value.int_value for a in s.attributes
                     }
-    assert resource["service.name"] == "eval-ratchet"
-    assert spans["eval_ratchet.run"] == {
-        "eval_ratchet.run_id": run_id,
-        "eval_ratchet.suite": "s",
-        "eval_ratchet.arm": "baseline",
+    assert resource["service.name"] == "togi"
+    assert spans["togi.run"] == {
+        "togi.run_id": run_id,
+        "togi.suite": "s",
+        "togi.arm": "baseline",
     }
-    assert spans["eval_ratchet.trial"] == {"eval_ratchet.case_id": "a", "eval_ratchet.trial": 1}
-    assert spans["eval_ratchet.grade"] == {"eval_ratchet.grader.type": "exit_code"}
+    assert spans["togi.trial"] == {"togi.case_id": "a", "togi.trial": 1}
+    assert spans["togi.grade"] == {"togi.grader.type": "exit_code"}
     assert all(PROMPT_MARKER.encode() not in body for _, body in received)
 
 
@@ -137,7 +137,7 @@ def test_given_an_endpoint_without_the_otel_extra_when_run_then_exit_2_names_the
     cfg = project(tmp_path, endpoint_table("http://127.0.0.1:4318"))
     result = cli("run", "--suite", "s", "--config", str(cfg))
     assert result.exit_code == 2
-    assert "uv tool install 'eval-ratchet[otel]'" in result.stderr
+    assert "uv tool install 'togi[otel]'" in result.stderr
 
 
 @needs_bwrap
@@ -159,9 +159,9 @@ def test_given_an_sdk_provider_when_a_suite_runs_then_run_trial_and_grade_spans_
     cfg = project(tmp_path)
     run = run_suite(load_config(cfg), "s")
     spans = {s.name: s for s in exporter.get_finished_spans()}
-    assert {"eval_ratchet.run", "eval_ratchet.trial", "eval_ratchet.grade"} <= set(spans)
-    assert spans["eval_ratchet.run"].attributes["eval_ratchet.run_id"] == run.run_id
-    assert spans["eval_ratchet.trial"].attributes["eval_ratchet.case_id"] == "a"
+    assert {"togi.run", "togi.trial", "togi.grade"} <= set(spans)
+    assert spans["togi.run"].attributes["togi.run_id"] == run.run_id
+    assert spans["togi.trial"].attributes["togi.case_id"] == "a"
     assert verify_run(load_config(cfg), run.run_id)["chain"] == "ok"
 
     exporter.clear()

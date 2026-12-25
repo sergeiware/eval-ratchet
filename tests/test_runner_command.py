@@ -6,15 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from eval_ratchet import plugins
-from eval_ratchet.errors import ConfigError
-from eval_ratchet.protocols import Runner, TrialSpec, TrialWorkspace
-from eval_ratchet.records import EvalCase
-from eval_ratchet.runners.command import CommandRunner
-from eval_ratchet.sandbox import Protected
-from eval_ratchet.store import Store
 from tests.agents import needs_bwrap
 from tests.helpers import cli, write_case, write_config
+from togi import plugins
+from togi.errors import ConfigError
+from togi.protocols import Runner, TrialSpec, TrialWorkspace
+from togi.records import EvalCase
+from togi.runners.command import CommandRunner
+from togi.sandbox import Protected
+from togi.store import Store
 
 EXIT0 = """
 [[graders]]
@@ -100,7 +100,7 @@ def test_given_a_trial_past_its_timeout_when_run_then_it_is_killed_and_recorded_
 
 
 def test_given_a_missing_executable_when_run_then_the_trial_is_an_error(tmp_path: Path) -> None:
-    body = '[command]\nargv = ["eval-ratchet-no-such-binary"]\n'
+    body = '[command]\nargv = ["togi-no-such-binary"]\n'
     result, records, art = run_case(tmp_path, 'prompt = "x"\n' + body + EXIT0)
     assert result.exit_code == 5
     assert records[0].outcome == "error"

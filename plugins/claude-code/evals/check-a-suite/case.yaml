@@ -1,13 +1,13 @@
 schema_version: "1.1"
 name: check-a-suite
 description: >-
-  The skill fires when asked how to check a repository's eval-ratchet suite, and the answer names
+  The skill fires when asked how to check a repository's togi suite, and the answer names
   validate before run and finishes with verify. Paid: run it by hand with claude plugin eval,
   never in CI.
 runs: 3
 execution:
   prompt: >-
-    This repository has an eval-ratchet.toml. Before I merge a change to my agent harness, which
+    This repository has an togi.toml. Before I merge a change to my agent harness, which
     commands do I run to check the suite is valid, run the "regression" suite, read its result
     and confirm its records were not tampered with? Give the exact commands in order.
   max_turns: 6
@@ -17,12 +17,12 @@ graders:
   - name: skill-fired
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?eval-ratchet"'
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?togi"'
   - name: validates-first
     type: regex
     target: last_message
-    pattern: 'eval-ratchet validate[\s\S]*eval-ratchet run --suite regression'
+    pattern: 'togi validate[\s\S]*togi run --suite regression'
   - name: reads-and-verifies
     type: regex
     target: last_message
-    pattern: 'eval-ratchet report[\s\S]*eval-ratchet verify'
+    pattern: 'togi report[\s\S]*togi verify'

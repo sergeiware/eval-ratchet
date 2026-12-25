@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from eval_ratchet import plugins, sandbox
-from eval_ratchet.errors import IntegrityRefused
-from eval_ratchet.store import Store
 from tests.agents import needs_bwrap
 from tests.helpers import cli, write_case, write_config
+from togi import plugins, sandbox
+from togi.errors import IntegrityRefused
+from togi.store import Store
 
 PASSING = 'prompt = "true"\n[[graders]]\ntype = "exit_code"\nspec = { equals = 0 }\n'
 

@@ -1,6 +1,9 @@
-# eval-ratchet
+# togi
 
-eval-ratchet checks changes to a coding-agent harness the way a test suite checks code. It runs a
+*Togi (研ぎ): The multi-stage waterstone polishing of a Japanese blade, stepping from coarse grit
+to mirror stone where each pass erases only the scratches left by the pass before it.*
+
+togi checks changes to a coding-agent harness the way a test suite checks code. It runs a
 fixed set of recorded agent tasks several times, compares each task with the last kept run, and
 keeps the change only if no reliable task got worse. Like a ratchet, it moves one way: gains are
 kept and regressions are refused.
@@ -8,7 +11,7 @@ kept and regressions are refused.
 It is a small, config-driven Python library with a CLI, an MCP server and an agent plugin. The
 trials themselves run through tools that already do that well: a plain subprocess for
 deterministic cases, a headless coding-agent CLI, Claude Code's plugin eval runner, or
-[Inspect AI](https://inspect.aisi.org.uk/). eval-ratchet adds what those tools leave out: a
+[Inspect AI](https://inspect.aisi.org.uk/). togi adds what those tools leave out: a
 comparability key that refuses to compare runs that differ in more than the change under test, a
 per-case keep-or-revert rule with confirmation runs, reliability bounds stated with every claim, a
 budget that is reserved before any paid call, and append-only, hash-chained records.
@@ -19,9 +22,9 @@ Status: early development (0.x). The record and config formats are versioned and
 ## Install
 
 ```bash
-uv tool install git+https://github.com/sergeiwallace/eval-ratchet
+uv tool install git+https://github.com/sergeiware/togi
 # with the MCP server and OpenTelemetry export:
-uv tool install "eval-ratchet[mcp,otel] @ git+https://github.com/sergeiwallace/eval-ratchet"
+uv tool install "togi[mcp,otel] @ git+https://github.com/sergeiware/togi"
 ```
 
 To pin a release, install its tag; each tag also has a GitHub Release with the wheel and sdist.
@@ -29,23 +32,23 @@ A git tag is installable as soon as it is pushed, but its GitHub Release is crea
 tag's gate passes, so pin a tag only once its Release exists:
 
 ```bash
-uv tool install "eval-ratchet[mcp,otel] @ git+https://github.com/sergeiwallace/eval-ratchet@v0.3.0"
-# or, in a project: uv add "eval-ratchet @ git+https://github.com/sergeiwallace/eval-ratchet" --tag v0.3.0
+uv tool install "togi[mcp,otel] @ git+https://github.com/sergeiware/togi@v0.3.0"
+# or, in a project: uv add "togi @ git+https://github.com/sergeiware/togi" --tag v0.3.0
 ```
 
-Once eval-ratchet is published to PyPI the same install is `uv tool install 'eval-ratchet[mcp,otel]'`.
-The extras are optional: `mcp` for `eval-ratchet mcp`, `otel` for OTLP export, `inspect` for
-the Inspect AI runner, and `traces` for `eval-ratchet trace`. Every agent and command trial needs
+Once togi is published to PyPI the same install is `uv tool install 'togi[mcp,otel]'`.
+The extras are optional: `mcp` for `togi mcp`, `otel` for OTLP export, `inspect` for
+the Inspect AI runner, and `traces` for `togi trace`. Every agent and command trial needs
 bubblewrap (`bwrap`) that can create a user namespace; a host without it refuses the round.
 
 ## Quick start
 
 ```bash
 mkdir my-evals && cd my-evals
-eval-ratchet init            # writes eval-ratchet.toml and an example suite
-eval-ratchet validate
-eval-ratchet run --suite example
-eval-ratchet report <run-id>
+togi init            # writes togi.toml and an example suite
+togi validate
+togi run --suite example
+togi report <run-id>
 ```
 
 `run` prints a run id. `report` shows each case's pass count over its trials and the one-sided 95%
@@ -55,7 +58,7 @@ To test a change, run the suite before it (`--arm baseline`) and after it (`--ar
 --candidate-dimension artifact_digest --artifact-digest <sha>`), then:
 
 ```bash
-eval-ratchet compare <baseline-run-id> <candidate-run-id>
+togi compare <baseline-run-id> <candidate-run-id>
 ```
 
 The verdict is `keep`, `hold-for-confirmation` (a reliable case failed at least once; run
@@ -63,7 +66,7 @@ The verdict is `keep`, `hold-for-confirmation` (a reliable case failed at least 
 regression, `keep-with-waiver` (`waiver-pending` while the waiver does not validate). With
 ablation clauses configured, a keep is `keep-provisional` until every clause has a leave-one-out
 result and, when one is dead, until the candidate without it keeps too. Exit codes
-are listed in [docs/contracts.md](docs/contracts.md#7-cli). `eval-ratchet report --compare
+are listed in [docs/contracts.md](docs/contracts.md#7-cli). `togi report --compare
 <baseline>__<candidate> --format markdown` prints a short report for a pull request.
 
 When a case's `command` grader runs a check script from the repository under test, that script
@@ -79,10 +82,10 @@ file a `command` grader's argv names the same way, from the case directory.
 
 ## The four loops
 
-eval-ratchet uses the loop vocabulary from LangChain's
+togi uses the loop vocabulary from LangChain's
 ["The art of loop engineering"](https://www.langchain.com/blog/the-art-of-loop-engineering): an
 agent loop, a verification loop, event-driven loops, and a hill-climbing loop that improves the
-harness from what it observes. eval-ratchet is the gate between a proposed harness change and its
+harness from what it observes. togi is the gate between a proposed harness change and its
 deployment in the last of these, and a slower tier of the verification loop.
 
 ## Configure
@@ -95,18 +98,18 @@ rationale is in [docs/architecture.md](docs/architecture.md).
 
 When an agent writes a harness fix, the engine keeps it honest without trusting the agent:
 
-- `eval-ratchet fix brief` prints the brief header with the deterrence sentence the fix agent gets.
-- `eval-ratchet fix check BASE HEAD` refuses a diff that edits a case, grader, fixture, anchor,
+- `togi fix brief` prints the brief header with the deterrence sentence the fix agent gets.
+- `togi fix check BASE HEAD` refuses a diff that edits a case, grader, fixture, anchor,
   sealed case or the config.
-- `eval-ratchet fix verdict` records a second reader's verdict on that exact diff, and `eval-ratchet
+- `togi fix verdict` records a second reader's verdict on that exact diff, and `togi
   fix gate` ships the fix only when a reader who is not its author, and is a human or another
   model family, passed it. With no such verdict the fix is held.
-- `eval-ratchet fix reach --agent-id ID -- PREFIX` probes the launch an analysis or fix agent
+- `togi fix reach --agent-id ID -- PREFIX` probes the launch an analysis or fix agent
   runs under and records the result with the launch's digest; you run it on your own launcher,
   and `fix gate --launch-sha256` holds until the author's launch has passed it.
 - Every trial first proves, inside its own sandbox, that it cannot write the cases, graders or
   records or read another sealed case; every record is signed by the runner.
-- `eval-ratchet trace` reads a trial's transcript as allowlisted fields and hashes, dropping any
+- `togi trace` reads a trial's transcript as allowlisted fields and hashes, dropping any
   span a secret scanner flags (extra `traces`).
 
 ## Model judges stay advisory until measured
@@ -116,21 +119,21 @@ that reads only the criterion and the responses. Compared with a reference answe
 presentation orders and records an indeterminate result when they disagree. Its calls are
 reserved on the budget ledger like any trial.
 
-- `eval-ratchet judge NAME` prints the judge's id, a digest of its prompt, model and grading
+- `togi judge NAME` prints the judge's id, a digest of its prompt, model and grading
   parameters, and every reason it may not block yet.
-- `eval-ratchet calibrate JUDGE` scores it against a label set of human verdicts: TPR, TNR, Gwet's
-  AC1 with the confusion counts, the false-revert rate from `eval-ratchet review-revert`, and the
+- `togi calibrate JUDGE` scores it against a label set of human verdicts: TPR, TNR, Gwet's
+  AC1 with the confusion counts, the false-revert rate from `togi review-revert`, and the
   floors that evidence would support. See the
   [example report](docs/examples/calibration-report.md). Only a calibration scored from the
   judge results recorded in verified runs is signed and stored.
 - A judge blocks only once `[judges] policy_ref` names a policy that a human listed in
-  `[judges] policy_authorities` approved (`eval-ratchet approve-judge-policy`), and its stored
+  `[judges] policy_authorities` approved (`togi approve-judge-policy`), and its stored
   calibration on the current label set meets that policy's floors. A judge of the author's model
   family, or of a family the family table does not know, never blocks.
 
 ## Agents and telemetry
 
-`eval-ratchet mcp` serves the commands as MCP tools over stdio (`list_suites`, `validate`,
+`togi mcp` serves the commands as MCP tools over stdio (`list_suites`, `validate`,
 `run_suite`, `report`, `compare`, `rounds`, `verify`, `judge`, `calibrate` and the rest); each
 returns the JSON the CLI's `--json` prints. For
 Claude Code, install the plugin in [plugins/claude-code](plugins/claude-code), which registers
@@ -141,7 +144,7 @@ an unreachable collector costs one warning, never the run.
 ## Extend
 
 Runners and graders are plugins discovered through Python entry points
-(`eval_ratchet.runners`, `eval_ratchet.graders`). The built-in runners are `command`, `claude-cli`,
+(`togi.runners`, `togi.graders`). The built-in runners are `command`, `claude-cli`,
 `claude-plugin` and `inspect` (an Inspect AI task, one epoch per trial). A package that declares one is picked up when it is
 installed in the same environment.
 

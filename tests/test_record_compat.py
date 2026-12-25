@@ -7,12 +7,12 @@ import json
 import shutil
 from pathlib import Path
 
-from eval_ratchet.store import Store
 from tests.conftest import REPO_ROOT
 from tests.helpers import cli_json, write_config
 from tests.runs import fixture_run
+from togi.store import Store
 
-# Written by eval-ratchet 0.2.2's own Store (its tests.runs.fixture_run at tag v0.2.2): two runs,
+# Written by togi 0.2.2's own Store (its tests.runs.fixture_run at tag v0.2.2): two runs,
 # their chains and the writer's public key, without the private key.
 STORE_022 = REPO_ROOT / "tests" / "fixtures" / "store-0.2.2"
 

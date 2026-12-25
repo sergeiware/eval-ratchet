@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from eval_ratchet import load_config
-from eval_ratchet.errors import ConfigError
 from tests.agents import needs_bwrap
 from tests.conftest import make_repo
 from tests.helpers import cli, write_case, write_config
+from togi import load_config
+from togi.errors import ConfigError
 
 PASSING = """
 prompt = "true"
@@ -140,8 +140,8 @@ def test_given_records_dir_relative_and_inside_a_plain_directory_when_loaded_the
 def test_given_records_dir_with_tilde_when_loaded_then_it_expands_and_is_created_on_demand(
     tmp_path: Path, isolated_home: Path
 ) -> None:
-    cfg = load_config(write_config(tmp_path / "p", Path("~/state/eval-ratchet")))
-    assert cfg.records_path == (isolated_home / "state" / "eval-ratchet").resolve()
+    cfg = load_config(write_config(tmp_path / "p", Path("~/state/togi")))
+    assert cfg.records_path == (isolated_home / "state" / "togi").resolve()
     assert not cfg.records_path.exists()
     assert cfg.records_dir().is_dir()
 

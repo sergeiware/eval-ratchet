@@ -1,0 +1,32 @@
+schema_version = 1
+case_id = "writes-report"
+summary = "make_report.sh writes out/report.txt with a status line"
+origin = { type = "lesson", ref = "togi example suite" }
+author = { id = "togi-template", kind = "agent", family = "claude" }
+# No [command] table: the command runner runs the prompt with bash -c.
+prompt = "bash make_report.sh"
+workspace = { fixture = "fixture" }
+
+[[graders]]
+type = "file_exists"
+spec = { path = "out/report.txt" }
+
+[[graders]]
+type = "regex"
+spec = { target = "file", path = "out/report.txt", pattern = "^status: ok$" }
+
+[[graders]]
+type = "command"
+spec = { argv = ["test", "-s", "out/report.txt"] }
+
+# Written by `togi admit`, never by hand. The reviewer below is a placeholder: a
+# placeholder reviewer is a false admission, because no one checked the task for unstated
+# requirements. Re-admit with a real reviewer (`togi admit <case dir> --reviewer ID
+# --reviewer-kind human`) before you trust a round on this case. To try a new case before it is
+# reviewed, use `togi run --draft`, whose runs nothing compares.
+[validation]
+reference_passes = true
+null_fails = true
+adversarial_solutions = [{ id = "wrong-status", expected_failure = "regex", observed_failure = "regex" }]
+task_validity_review = { reviewer = "pending-maintainer-review", reviewer_kind = "human", rubric_version = "1", no_unstated_requirements = true, reviewed_at = "2026-12-09T02:32:56Z" }
+validated_at = "2026-12-09T02:33:02Z"

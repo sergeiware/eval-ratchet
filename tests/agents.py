@@ -10,11 +10,11 @@ from typing import Any
 
 import pytest
 
-from eval_ratchet.errors import EnvironmentRefused
-from eval_ratchet.records import BudgetLedger, RoundRecord
-from eval_ratchet.sandbox import bwrap
-from eval_ratchet.store import Store
 from tests.helpers import cli, write_case, write_config
+from togi.errors import EnvironmentRefused
+from togi.records import BudgetLedger, RoundRecord
+from togi.sandbox import bwrap
+from togi.store import Store
 
 FAKE = Path(__file__).resolve().parent / "fakes" / "claude.py"
 DECISION = "decision:docs/plans/example.md#D-8"

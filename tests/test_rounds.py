@@ -6,9 +6,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from eval_ratchet import load_config, mark_useful, useful_rounds
 from tests.helpers import cli, cli_json
 from tests.runs import compare, compare_project, fixture_run, pair_key
+from togi import load_config, mark_useful, useful_rounds
 
 AUTHORITIES = '\n[waivers]\nauthorities = [{ id = "maintainer", kind = "human" }, { id = "bot", kind = "agent" }]\n'  # fmt: skip
 

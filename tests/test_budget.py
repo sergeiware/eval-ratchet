@@ -1,4 +1,4 @@
-"""The budget ledger (design T-1.4), driven through `eval-ratchet run` and `eval-ratchet admit`."""
+"""The budget ledger (design T-1.4), driven through `togi run` and `togi admit`."""
 
 from __future__ import annotations
 
@@ -11,14 +11,14 @@ from typing import Any
 
 import pytest
 
-from eval_ratchet import plugins
-from eval_ratchet.budget import Ledger
-from eval_ratchet.config import Budget
-from eval_ratchet.errors import BudgetExceeded, BudgetRefused
-from eval_ratchet.protocols import RunnerIdentity, TrialResult
-from eval_ratchet.records import BudgetLedger
-from eval_ratchet.store import Store
 from tests.helpers import cli, write_case, write_config
+from togi import plugins
+from togi.budget import Ledger
+from togi.config import Budget
+from togi.errors import BudgetExceeded, BudgetRefused
+from togi.protocols import RunnerIdentity, TrialResult
+from togi.records import BudgetLedger
+from togi.store import Store
 
 CASE = 'prompt = "go"\n[[graders]]\ntype = "exit_code"\nspec = { equals = 0 }\n'
 DECISION = "decision:docs/plans/example.md#D-8"
