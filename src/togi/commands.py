@@ -189,7 +189,7 @@ def compare(
 
 
 def rounds(cfg: Config) -> Outcome:
-    """The useful-round count that gates the nightly job (design T-2.3)."""
+    """The useful-round count that gates the nightly job."""
     from togi.rounds import useful_rounds
 
     data = useful_rounds(cfg)

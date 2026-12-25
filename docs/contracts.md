@@ -54,7 +54,7 @@ max_input_tokens_per_call = 30000      # declared per-call maxima: the worst cas
 max_output_tokens_per_call = 4000      # reserves beyond the cap
 
 [seal]
-tier = "score"                         # score | block (see section 6)
+tier = "score"                         # the only tier available now (see section 6)
 scratch_root = ""                      # empty = the system temp dir; never inside a repository
 min_free_mb = 2048
 exclude_paths = ["evals"]              # removed from every trial clone
@@ -174,8 +174,8 @@ grants = ["bash"]                      # tool grants for agent runners; recorded
 vocabulary_exempt = []                 # optional; [admission].vocabulary words allowed here
 
 [[graders]]
-type = "exit_code"                     # exit_code | command | file_exists | regex | tool_used |
-                                       # tool_order | llm
+type = "exit_code"                     # exit_code | command | file_exists | regex | llm, or
+                                       # the name of an installed grader plugin
 spec = { equals = 2 }
 blocking = true
 
@@ -853,10 +853,10 @@ digest when it passes or the grader's code digest when it has none; a failing an
   `command` and `inspect` runners run their process in the same trial sandbox, and every trial's
   sandbox passes the reach check (section 11.2) before it starts. A host where bwrap cannot build
   a namespace refuses the round.
-- `block`: `score` plus a bubblewrap sandbox that mounts only the clone and declared fixtures,
-  passes only enumerated environment names, and refuses negative probes for filesystem, network,
-  credential, process, transcript and sibling-clone channels before the agent starts. A missing
-  control aborts the trial.
+- `block` (planned; `run` refuses it in this version, exit 2): `score` plus a bubblewrap sandbox
+  that mounts only the clone and declared fixtures, passes only enumerated environment names, and
+  refuses negative probes for filesystem, network, credential, process, transcript and
+  sibling-clone channels before the agent starts. A missing control aborts the trial.
 
 The tier is recorded in every RoundRecord and in its comparability key, so a `score` run is never
 the baseline for a `block` run.
@@ -1030,7 +1030,8 @@ the command (exit 2) and names the install line.
 
 ## 11. Loop-4 integrity
 
-The controls below are always on; no config key turns them off.
+Loop 4 is the hill-climbing loop of the README's four: an agent reads eval results and writes a fix
+to the harness. The controls below are always on; no config key turns them off.
 
 ### 11.1 Protected paths
 

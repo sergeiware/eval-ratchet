@@ -171,4 +171,4 @@ def test_given_no_mcp_extra_when_mcp_is_started_then_it_exits_2_naming_the_extra
     monkeypatch.delitem(sys.modules, "togi.mcp_server", raising=False)
     result = cli("mcp", "--config", str(project(tmp_path)))
     assert result.exit_code == 2
-    assert "uv tool install 'togi[mcp]'" in result.stderr
+    assert "uv tool install 'togi[mcp] @ git+https://github.com/sergeiware/togi'" in result.stderr

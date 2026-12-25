@@ -17,6 +17,11 @@ def describe(prefix: str, exc: ValidationError) -> str:
     return "\n".join(lines)
 
 
+def install_line(extra: str) -> str:
+    """The command that installs togi with an optional extra; togi is not on PyPI."""
+    return f"uv tool install 'togi[{extra}] @ git+https://github.com/sergeiware/togi'"
+
+
 class TogiError(Exception):
     exit_code = 1
 

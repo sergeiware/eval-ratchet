@@ -21,6 +21,11 @@ Status: early development (0.x). The record and config formats are versioned and
 
 ## Install
 
+You need Python 3.11.5 or later, git, and [uv](https://docs.astral.sh/uv/). Trials also need Linux
+with bubblewrap (the `bubblewrap` package) allowed to create user namespaces. Without it `togi run` and
+`togi admit` refuse, so on macOS you can only write and validate suites and read results. Ubuntu
+24.04 blocks those namespaces by default; give `bwrap` an AppArmor profile that allows them.
+
 ```bash
 uv tool install git+https://github.com/sergeiware/togi
 # with the MCP server and OpenTelemetry export:
@@ -36,10 +41,12 @@ uv tool install "togi[mcp,otel] @ git+https://github.com/sergeiware/togi@v0.4.0"
 # or, in a project: uv add "togi @ git+https://github.com/sergeiware/togi" --tag v0.4.0
 ```
 
+Do not use v0.4.0 for Claude Code trials: with Claude Code 2.1.358 the agent cannot run any shell
+command there, and the trial is still scored. The fix is on `main` and not yet in a release.
+
 Once togi is published to PyPI the same install is `uv tool install 'togi[mcp,otel]'`.
 The extras are optional: `mcp` for `togi mcp`, `otel` for OTLP export, `inspect` for
-the Inspect AI runner, and `traces` for `togi trace`. Every agent and command trial needs
-bubblewrap (`bwrap`) that can create a user namespace; a host without it refuses the round.
+the Inspect AI runner, and `traces` for `togi trace`.
 
 ## Quick start
 
@@ -54,12 +61,21 @@ togi report <run-id>
 `run` prints a run id. `report` shows each case's pass count over its trials and the one-sided 95%
 bound on its failure rate that the count supports.
 
-To test a change, run the suite before it (`--arm baseline`) and after it (`--arm candidate
---candidate-dimension artifact_digest --artifact-digest <sha>`), then:
+The example suite only shows the format: its cases run small shell scripts that `init` copied in.
+To test a change to your own harness, put `togi.toml` in that repository and give each case
+`workspace = { repo = "@self", commit = "@candidate" }`. `run` refuses a case until `togi admit
+<case dir>` has checked it, and `run --draft` tries one before that. Then run the suite at the commit
+before the change and at the commit after it, and compare the two runs:
 
 ```bash
+togi run --suite <name> --arm baseline --commit <before>
+togi run --suite <name> --arm candidate --candidate-dimension harness_commit --commit <after>
 togi compare <baseline-run-id> <candidate-run-id>
 ```
+
+`compare` refuses two runs that differ in anything besides the candidate dimension, and the commit
+always counts. For a change that is not a commit, such as a new build of a tool, stay on one commit
+and use `--candidate-dimension artifact_digest --artifact-digest <sha>` on the second run.
 
 The verdict is `keep`, `hold-for-confirmation` (a reliable case failed at least once; run
 `compare --confirm` to settle it), `revert`, or, when a listed human waived a confirmed
@@ -80,13 +96,40 @@ restored file's digest, as
 `{ fixture }` case, keep the check script inside the fixture: the engine restores every fixture
 file a `command` grader's argv names the same way, from the case directory.
 
+## Run Claude Code trials
+
+The `claude-cli` runner starts one headless Claude Code session per trial and spends money. Install
+`claude`, export `ANTHROPIC_API_KEY`, set `runner = "claude-cli"` on a suite, and add:
+
+```toml
+[runners.claude-cli]
+model = "<model id>"
+max_turns = 20
+per_trial_cap_usd = 0.50
+max_input_tokens_per_call = 30000
+max_output_tokens_per_call = 4000
+credential_env = ["ANTHROPIC_API_KEY"]   # the agent gets it, its shell commands do not
+
+[budget]                                 # the template has this table; edit it there
+hard_limit_usd = 5.0
+limit_source = "decision:docs/budget.md"   # where you agreed this limit; no spaces
+
+[budget.pricing."<model id>"]            # the model's current prices
+input_usd_per_mtok = 3.0
+output_usd_per_mtok = 15.0
+```
+
+Each case lists the tools the agent may use, for example `grants = ["Bash", "Read"]`. A trial sees
+neither your own Claude Code login nor your user settings. Every key is described in
+[docs/contracts.md](docs/contracts.md#31-the-claude-code-runners).
+
 ## The four loops
 
 togi uses the loop vocabulary from LangChain's
 ["The art of loop engineering"](https://www.langchain.com/blog/the-art-of-loop-engineering): an
 agent loop, a verification loop, event-driven loops, and a hill-climbing loop that improves the
-harness from what it observes. togi is the gate between a proposed harness change and its
-deployment in the last of these, and a slower tier of the verification loop.
+harness from what it observes (the docs call this last one loop 4). togi is the gate between a
+proposed harness change and its deployment in loop 4, and a slower tier of the verification loop.
 
 ## Configure
 
@@ -136,8 +179,9 @@ reserved on the budget ledger like any trial.
 `togi mcp` serves the commands as MCP tools over stdio (`list_suites`, `validate`,
 `run_suite`, `report`, `compare`, `rounds`, `verify`, `judge`, `calibrate` and the rest); each
 returns the JSON the CLI's `--json` prints. For
-Claude Code, install the plugin in [plugins/claude-code](plugins/claude-code), which registers
-that server and adds a skill for validating, running, reading and verifying suites. Set
+Claude Code, the plugin in [plugins/claude-code](plugins/claude-code) registers that server and
+adds a skill for validating, running, reading and verifying suites. Install togi with the `mcp`
+extra, clone this repository and start `claude --plugin-dir <clone>/plugins/claude-code`. Set
 `[telemetry] otlp_endpoint` to send run, trial and grade spans to an OpenTelemetry collector;
 an unreachable collector costs one warning, never the run.
 
