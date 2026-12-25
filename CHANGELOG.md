@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: the agent of a `claude-cli` or `claude-plugin` trial could not run any shell command
+  on current Claude Code releases. The engine set `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`, which adds a
+  sandbox that forbids the engine's shell guard inside it. The guard already hides the same names
+  and files, so the engine no longer sets it.
+- A `claude-cli` trial in which no shell command could start now refuses the round (exit 2). It
+  used to count as a pass or a fail.
+
 ## 0.4.0 (2026-12-24)
 
 Breaking changes, before 1.0:

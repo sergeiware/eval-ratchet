@@ -85,6 +85,12 @@ def main():
     for name in SPEC.get("tools", []):
         message = {"content": [{"type": "tool_use", "name": name, "input": {}}]}
         print(json.dumps({"type": "assistant", "message": message}))
+    for i, (text, is_error) in enumerate(SPEC.get("bash_results", [])):
+        call = {"type": "tool_use", "id": f"t{i}", "name": "Bash", "input": {}}
+        answer = {"type": "tool_result", "tool_use_id": f"t{i}", "content": text}
+        print(json.dumps({"type": "assistant", "message": {"content": [call]}}))
+        answer["is_error"] = is_error
+        print(json.dumps({"type": "user", "message": {"content": [answer]}}))
     if not SPEC.get("no_result"):
         result = {
             "type": "result",

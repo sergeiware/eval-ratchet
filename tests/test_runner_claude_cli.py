@@ -128,7 +128,6 @@ def test_given_a_trial_when_it_starts_then_only_the_clone_and_enumerated_names_a
         "SHLVL",
         "_",
         "CLAUDE_CODE_SHELL_PREFIX",
-        "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB",
         "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
         "PASSED_NAME",
         "SET_NAME",
@@ -263,3 +262,50 @@ def test_given_bubblewrap_that_cannot_build_both_layers_when_a_trial_would_start
     assert code == 2
     assert "nested shell sandbox" in data["error"]
     assert not list((tmp_path / "rec" / "runs").glob("*/artifacts/a/1/transcript.jsonl"))
+
+
+NAMESPACE_ERROR = (
+    "Exit code 1\nbwrap: Creating new namespace failed: nesting depth or "
+    "/proc/sys/user/max_*_namespaces exceeded (ENOSPC)"
+)
+MISSING_TOOL_ERROR = "Sandbox is required but failed to start: socat not installed"
+
+
+@needs_bwrap
+@pytest.mark.parametrize("message", [NAMESPACE_ERROR, MISSING_TOOL_ERROR])
+def test_given_no_shell_command_could_start_when_the_trial_ends_then_the_round_is_refused_not_scored(
+    tmp_path: Path, isolated_home: Path, monkeypatch: pytest.MonkeyPatch, message: str
+) -> None:
+    install_fake(
+        tmp_path,
+        monkeypatch,
+        {"result": "HELLO-7", "bash_results": [[message, True], [message, True]]},
+    )
+    cfg = paid_project(tmp_path, monkeypatch, "claude-cli", CASE)
+    code, data = run(cfg)
+    assert code == 2
+    assert "shell" in data["error"]
+
+
+@needs_bwrap
+@pytest.mark.parametrize(
+    "results",
+    [
+        [[NAMESPACE_ERROR, True], ["ok", False]],
+        [["Exit code 1\n1 failed", True]],
+        [[f"notes: {NAMESPACE_ERROR}", False]],
+    ],
+    ids=["one-command-ran", "a-test-failed", "a-command-printed-the-message"],
+)
+def test_given_a_shell_command_that_ran_when_the_trial_ends_then_the_trial_is_scored(
+    tmp_path: Path,
+    isolated_home: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    results: list[list[object]],
+) -> None:
+    install_fake(tmp_path, monkeypatch, {"result": "HELLO-7", "bash_results": results})
+    cfg = paid_project(tmp_path, monkeypatch, "claude-cli", CASE)
+    code, data = run(cfg)
+    assert code == 0, data
+    (rec,) = records(tmp_path, data["run"]["run_id"])
+    assert rec.outcome == "pass"

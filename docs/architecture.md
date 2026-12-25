@@ -102,7 +102,7 @@ engine (the sandbox's Python is older than the cases need).
 |---|---|---|
 | Trial execution for agents | Inspect AI (the `inspect` runner: a case's task, one epoch per trial), Claude Code's `claude plugin eval`, headless agent CLIs | Thin adapters only |
 | Deterministic trials | Python `subprocess` | The `command` runner |
-| Sandboxing | git (single-commit clones), bubblewrap, Claude Code's `CLAUDE_CODE_SHELL_PREFIX` and `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` | Orchestration: the trial sandbox around the agent, the shell guard around its shells, the negative probes |
+| Sandboxing | git (single-commit clones), bubblewrap, Claude Code's `CLAUDE_CODE_SHELL_PREFIX` | Orchestration: the trial sandbox around the agent, the shell guard around its shells, the negative probes |
 | Records and schemas | pydantic v2, JSON Schema | The record fields, the hash chain |
 | CLI | typer | Commands and exit codes |
 | MCP server | the official `mcp` Python SDK (`MCPServer`, formerly FastMCP) | Tool wrappers over `togi.commands`, the module the CLI calls |
