@@ -37,7 +37,7 @@ KEYS_DIR = "keys"
 KEY_FILE = "runner.key"
 WRITERS_DIR = "writers"
 SIGNATURE_PREFIX = "ed25519:"
-_DOMAIN = b"togi.round_record.v1\x00"
+_DOMAIN = b"evalratchet.round_record.v1\x00"
 
 
 def keys_dir(records_dir: Path) -> Path:
