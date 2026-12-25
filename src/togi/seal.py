@@ -425,14 +425,16 @@ class SealStore:
             git(clone, "init", "-q", env=_local_env())
             git(clone, "fetch", "-q", "--depth", "1", "--no-tags", "--no-write-fetch-head",
                 source, commit)  # fmt: skip
-            git(clone, "-c", PARALLEL_CHECKOUT, "-c", "advice.detachedHead=false", "checkout", "-q",
-                "--detach", commit, env=_local_env())  # fmt: skip
+            git(clone, "update-ref", "--no-deref", "HEAD", commit, env=_local_env())
+            git(clone, "read-tree", "HEAD", env=_local_env())
             _purge_excluded(clone, exclude_paths)
             if scope:
                 _purge_outside(clone, scope)
             check_git_dir(clone)
             sealed, purged = _seal_commit(clone, commit)
             check_git_dir(clone)
+            git(clone, "-c", PARALLEL_CHECKOUT, "checkout-index", "--all", "--index", "--quiet",
+                env=_local_env())  # fmt: skip
             verify_isolation(clone, sealed, purged)
         except BaseException:
             remove_tree(base)
