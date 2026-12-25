@@ -392,9 +392,7 @@ def test_given_workspace_paths_when_a_trial_copy_is_made_then_other_contents_can
     tmp_path: Path,
 ) -> None:
     repo = tmp_path / "repo"
-    commit = make_repo(
-        repo, {"hooks/h.sh": "h\n", "graders/g.sh": "g\n", "deep/big.txt": "big\n"}
-    )
+    commit = make_repo(repo, {"hooks/h.sh": "h\n", "graders/g.sh": "g\n", "deep/big.txt": "big\n"})
     big = git(repo, "rev-parse", f"{commit}:deep/big.txt").strip()
     kept = git(repo, "rev-parse", f"{commit}:graders/g.sh").strip()
     store = seal.SealStore()
