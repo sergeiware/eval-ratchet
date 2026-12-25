@@ -1,7 +1,7 @@
 {
   "name": "togi",
   "displayName": "togi",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Validate eval suites, run them, read their reports and verify their hash-chained records with togi.",
   "author": {
     "name": "togi contributors",

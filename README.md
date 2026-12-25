@@ -32,8 +32,8 @@ A git tag is installable as soon as it is pushed, but its GitHub Release is crea
 tag's gate passes, so pin a tag only once its Release exists:
 
 ```bash
-uv tool install "togi[mcp,otel] @ git+https://github.com/sergeiware/togi@v0.3.0"
-# or, in a project: uv add "togi @ git+https://github.com/sergeiware/togi" --tag v0.3.0
+uv tool install "togi[mcp,otel] @ git+https://github.com/sergeiware/togi@v0.4.0"
+# or, in a project: uv add "togi @ git+https://github.com/sergeiware/togi" --tag v0.4.0
 ```
 
 Once togi is published to PyPI the same install is `uv tool install 'togi[mcp,otel]'`.

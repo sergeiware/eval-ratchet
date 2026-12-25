@@ -2954,7 +2954,7 @@ requires-dist = [
     { name = "cryptography", specifier = ">=42" },
     { name = "detect-secrets", marker = "extra == 'traces'", specifier = ">=1.5" },
     { name = "inspect-ai", marker = "extra == 'inspect'", specifier = ">=0.3.296" },
-    { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3" },
+    { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3,<3" },
     { name = "opentelemetry-api", specifier = ">=1.25" },
     { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'otel'", specifier = ">=1.25" },
     { name = "opentelemetry-sdk", marker = "extra == 'otel'", specifier = ">=1.25" },
