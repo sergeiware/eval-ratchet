@@ -383,3 +383,26 @@ def skill_report(
     )
     code = EXIT_FAILING if report.verdict == "regression" else EXIT_OK
     return report.to_dict(), render_skill_report(report).rstrip("\n"), code
+
+
+def compare_paired(
+    cfg: Config,
+    baseline_run_id: str,
+    candidate_run_id: str,
+    *,
+    min_tasks: int = 10,
+    margin: float = 0.0,
+) -> Outcome:
+    """Paired task-level clustered-SE suite comparison with exact permutation fallback."""
+    from togi.stats import compare_runs_paired, render_paired_comparison
+    from togi.store import Store
+
+    cmp = compare_runs_paired(
+        Store(cfg.records_path),
+        baseline_run_id,
+        candidate_run_id,
+        min_tasks=min_tasks,
+        margin=margin,
+    )
+    code = EXIT_FAILING if cmp.verdict == "revert" else EXIT_OK
+    return cmp.to_dict(), render_paired_comparison(cmp).rstrip("\n"), code
