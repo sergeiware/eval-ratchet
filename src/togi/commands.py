@@ -356,3 +356,30 @@ def approve_judge_policy(cfg: Config, by: str) -> Outcome:
     approval = approve_policy(cfg, by)
     text = f"{approval.policy_ref}: approved by {by} ({approval.policy_sha256[:12]})"
     return approval.model_dump(mode="json"), text, EXIT_OK
+
+
+def skill_report(
+    cfg: Config,
+    baseline_run_id: str,
+    candidate_run_id: str,
+    *,
+    negative_cases: list[str] | None = None,
+    skill_name: str | None = None,
+    ceiling_threshold: float = 0.95,
+    min_uplift: float = 0.0,
+) -> Outcome:
+    """Skill activation (P/R/F1) and passive-vs-active uplift report between two runs."""
+    from togi.skills import build_skill_report, render_skill_report
+    from togi.store import Store
+
+    report = build_skill_report(
+        Store(cfg.records_path),
+        baseline_run_id,
+        candidate_run_id,
+        negative_cases=set(negative_cases or ()),
+        skill_name=skill_name,
+        ceiling_threshold=ceiling_threshold,
+        min_uplift=min_uplift,
+    )
+    code = EXIT_FAILING if report.verdict == "regression" else EXIT_OK
+    return report.to_dict(), render_skill_report(report).rstrip("\n"), code
