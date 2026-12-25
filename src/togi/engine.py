@@ -507,7 +507,12 @@ def _run_sealed(
         raise SealRefused(f"admission command refused the trial (exit {reading.exit_code})")
     source, commit = workspace_source(cfg, case, harness_commit, seals)
     with seals.trial(
-        source, commit, cfg.seal.exclude_paths, cfg.scratch_path, cfg.seal.min_free_mb
+        source,
+        commit,
+        cfg.seal.exclude_paths,
+        cfg.scratch_path,
+        cfg.seal.min_free_mb,
+        paths=tuple(case.record.workspace.paths),
     ) as clone:
         if overlay is not None:
             named = [

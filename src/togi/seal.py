@@ -57,13 +57,14 @@ def _local_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     return _git_env({"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", **(extra or {})})
 
 
-def git(cwd: Path, *args: str, env: dict[str, str] | None = None) -> str:
+def git(cwd: Path, *args: str, env: dict[str, str] | None = None, stdin: str | None = None) -> str:
     out = subprocess.run(
         ["git", *args],
         cwd=cwd,
         env=env or _git_env(),
         capture_output=True,
         text=True,
+        input=stdin,
     )
     if out.returncode != 0:
         raise SealRefused(f"git {' '.join(args[:2])} failed: {out.stderr.strip()[:300]}")
@@ -305,7 +306,7 @@ def check_git_dir(clone: Path, template: Path | None = None) -> None:
                 )
 
 
-def _copy_template(src: Path, dest: Path) -> None:
+def _copy_template(src: Path, dest: Path, paths: tuple[str, ...] = ()) -> None:
     """Give dest its own copy of a sealed template: its `.git`, then the work tree written from it.
 
     Only the template's git directory is copied (a few files, one pack), never a hard link or an
@@ -320,8 +321,28 @@ def _copy_template(src: Path, dest: Path) -> None:
     except (OSError, shutil.Error) as exc:
         raise SealRefused(f"copying the sealed template failed: {exc}") from exc
     check_git_dir(dest, template=src)
+    if paths:
+        _checkout_paths(dest, paths)
+        return
     git(dest, "-c", PARALLEL_CHECKOUT, "checkout-index", "--all", "--index", "--quiet",
         env=_local_env())  # fmt: skip
+
+
+def _checkout_paths(dest: Path, paths: tuple[str, ...]) -> None:
+    """Write only `paths` from dest's index and mark every other entry skip-worktree."""
+    every = git(dest, "ls-files", "-z", env=_local_env()).split("\0")[:-1]
+    wanted: set[str] = set()
+    for rel in paths:
+        found = git(dest, "--literal-pathspecs", "ls-files", "-z", "--", rel, env=_local_env())
+        if not found:
+            raise SealRefused(f"workspace.paths entry {rel!r} is not in the pinned commit")
+        wanted.update(found.split("\0")[:-1])
+    skipped = [name for name in every if name not in wanted]
+    if skipped:
+        git(dest, "update-index", "--skip-worktree", "-z", "--stdin", env=_local_env(),
+            stdin="".join(f"{name}\0" for name in skipped))  # fmt: skip
+    git(dest, "-c", PARALLEL_CHECKOUT, "checkout-index", "--index", "--quiet", "-z", "--stdin",
+        env=_local_env(), stdin="".join(f"{name}\0" for name in sorted(wanted)))  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -405,6 +426,7 @@ class SealStore:
         exclude_paths: list[str],
         scratch_root: Path | None,
         min_free_mb: int,
+        paths: tuple[str, ...] = (),
     ) -> Iterator[SealedClone]:
         """Yield the trial's own verified copy of the template; delete it on exit."""
         tmpl = self.template(source, commit, exclude_paths, scratch_root, min_free_mb)
@@ -412,7 +434,7 @@ class SealStore:
         try:
             clone = base / CLONE_DIR
             home = base / HOME_DIR
-            _copy_template(tmpl.path, clone)
+            _copy_template(tmpl.path, clone, paths)
             home.mkdir()
             made = SealedClone(
                 base, clone, home, commit, tmpl.exclude_paths, tmpl.purged, tmpl.path

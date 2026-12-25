@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added: a `{ repo, commit }` workspace can list `paths`. Each trial's copy then writes only those
+  files or directories to its work tree, which cuts the disk writes of a large repository.
 - Fixed: the agent of a `claude-cli` or `claude-plugin` trial could not run any shell command
   on current Claude Code releases. The engine set `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`, which adds a
   sandbox that forbids the engine's shell guard inside it. The guard already hides the same names

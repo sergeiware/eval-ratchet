@@ -355,3 +355,34 @@ def test_given_two_runs_at_one_commit_when_executed_together_then_each_seals_its
     assert fetched.count(str(cfg.repo_root)) == 2, "no two runs share a template"
     assert len(set(fetched)) == 3, "no two runs share a fixture repository"
     assert list((tmp_path / "scratch").iterdir()) == []
+
+
+def test_given_workspace_paths_when_a_trial_copy_is_made_then_only_those_files_are_written(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "repo"
+    commit = make_repo(repo, {"hooks/h.sh": "h\n", "big.txt": "big\n"})
+    store = seal.SealStore()
+    try:
+        with store.trial(str(repo), commit, [], tmp_path, 1, paths=("hooks",)) as clone:
+            assert (clone.path / "hooks" / "h.sh").read_text() == "h\n"
+            assert not (clone.path / "big.txt").exists()
+            assert git(clone.path, "status", "--porcelain").strip() == ""
+    finally:
+        store.close()
+
+
+def test_given_a_workspace_path_the_commit_lacks_when_a_copy_is_made_then_no_trial_starts(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "repo"
+    commit = make_repo(repo, {"a.txt": "a\n"})
+    store = seal.SealStore()
+    try:
+        with (
+            pytest.raises(SealRefused, match="not in the pinned commit"),
+            store.trial(str(repo), commit, [], tmp_path, 1, paths=("absent",)),
+        ):
+            pass
+    finally:
+        store.close()

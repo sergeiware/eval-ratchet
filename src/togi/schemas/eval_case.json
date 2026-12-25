@@ -357,6 +357,13 @@
           "default": null,
           "title": "Fixture"
         },
+        "paths": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Paths",
+          "type": "array"
+        },
         "repo": {
           "anyOf": [
             {
