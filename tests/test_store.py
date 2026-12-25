@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from eval_ratchet.errors import ChainBroken, Refusal
-from eval_ratchet.records import record_digest
-from eval_ratchet.store import Store, genesis_digest, new_run_id
 from tests.factories import round_fields, suite_run
+from togi.errors import ChainBroken, Refusal
+from togi.records import record_digest
+from togi.store import Store, genesis_digest, new_run_id
 
 
 def filled_store(tmp_path: Path, n: int = 3) -> tuple[Store, str, list[str]]:

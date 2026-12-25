@@ -1,4 +1,4 @@
-"""The calibration report (design T-3.2) through `eval-ratchet calibrate`, and revert reviews.
+"""The calibration report (design T-3.2) through `togi calibrate`, and revert reviews.
 
 The tracked report.json beside the fixture label set, and the example under docs/, are what
 this command prints for that fixture; the tests fail when either drifts from the command.
@@ -13,13 +13,13 @@ from typing import Any
 
 import pytest
 
-from eval_ratchet import calibrate_judge, load_config
-from eval_ratchet.records import JudgeCalibration
-from eval_ratchet.store import Store
 from tests.agents import needs_bwrap
 from tests.helpers import cli, cli_json, write_config
 from tests.judging import JudgedProject
 from tests.runs import compare, compare_project, fixture_run, pair_key
+from togi import calibrate_judge, load_config
+from togi.records import JudgeCalibration
+from togi.store import Store
 
 REPO = Path(__file__).resolve().parents[1]
 FIXTURE = REPO / "tests" / "fixtures" / "calibration"

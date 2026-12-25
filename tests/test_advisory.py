@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from eval_ratchet.records import RoundRecord
-from eval_ratchet.store import Store
 from tests.agents import needs_bwrap
 from tests.helpers import cli, write_case, write_config
 from tests.runs import compare, fixture_run
+from togi.records import RoundRecord
+from togi.store import Store
 
 ADVISORY = "advisory = true"
 GOOD = 'printf "ok\\n"\n'
@@ -225,7 +225,7 @@ def test_given_an_advisory_suite_wired_to_a_keep_or_revert_when_the_config_loads
 ) -> None:
     root = tmp_path / "p"
     root.mkdir()
-    cfg = root / "eval-ratchet.toml"
+    cfg = root / "togi.toml"
     cfg.write_text(
         textwrap.dedent(
             f"""

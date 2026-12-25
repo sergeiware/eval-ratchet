@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from eval_ratchet import anchors
-from eval_ratchet.graders.deterministic import ExitCodeGrader
-from eval_ratchet.records import GraderResult
-from eval_ratchet.store import Store
 from tests.agents import needs_bwrap
 from tests.helpers import cli, cli_json, write_case, write_config
+from togi import anchors
+from togi.graders.deterministic import ExitCodeGrader
+from togi.records import GraderResult
+from togi.store import Store
 
 EXIT_CASE = 'prompt = "true"\n[[graders]]\ntype = "exit_code"\nspec = { equals = 0 }\n'
 REGEX_CASE = (

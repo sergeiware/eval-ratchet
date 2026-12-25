@@ -1,7 +1,7 @@
 {
   "mcpServers": {
-    "eval-ratchet": {
-      "command": "eval-ratchet",
+    "togi": {
+      "command": "togi",
       "args": ["mcp"]
     }
   }

@@ -1,4 +1,4 @@
-"""The model-judge protocol (design T-3.3), through `eval-ratchet run` and the Python API.
+"""The model-judge protocol (design T-3.3), through `togi run` and the Python API.
 
 The judge is tests/fakes/judge.py behind the engine's own call path: every call is reserved on
 the round's ledger and settled from the cost the fake reports. No call leaves the machine.
@@ -10,11 +10,11 @@ from pathlib import Path
 
 import pytest
 
-from eval_ratchet import load_config, run_suite
-from eval_ratchet.budget import Ledger
 from tests.agents import needs_bwrap
 from tests.helpers import cli, cli_json
 from tests.judging import CALL_USD, POINTWISE, JudgedProject
+from togi import load_config, run_suite
+from togi.budget import Ledger
 
 
 def ledger_entries(project: JudgedProject, run_id: str) -> list[tuple[str, float]]:

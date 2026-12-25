@@ -16,9 +16,9 @@ from pathlib import Path
 
 import pytest
 
-from eval_ratchet.store import Store
 from tests.agents import needs_bwrap
 from tests.helpers import cli, write_case, write_config
+from togi.store import Store
 
 VERSION = f"python{sys.version_info.major}.{sys.version_info.minor}"
 SKIP = ("site-packages", "dist-packages", "__pycache__", "test", "idlelib", "tkinter", "turtledemo")

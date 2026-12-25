@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from eval_ratchet.records import SuiteRun
+from togi.records import SuiteRun
 
 NOW = datetime(2026, 12, 9, 0, 0, 0, tzinfo=UTC)
 DIGEST = "a" * 64

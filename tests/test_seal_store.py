@@ -10,13 +10,13 @@ from pathlib import Path
 
 import pytest
 
-from eval_ratchet import engine, seal
-from eval_ratchet.config import load_config
-from eval_ratchet.errors import SealRefused
-from eval_ratchet.store import Store
 from tests.agents import needs_bwrap
 from tests.conftest import git, make_repo
 from tests.helpers import cli, write_case, write_config
+from togi import engine, seal
+from togi.config import load_config
+from togi.errors import SealRefused
+from togi.store import Store
 
 # Reports what the trial sees, then changes everything a later trial could notice: the work
 # tree, an excluded path, a new commit and a new ref.

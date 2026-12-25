@@ -53,15 +53,15 @@ jobs:
       - name: Check the built files carry the tag's version
         run: |
           version="${GITHUB_REF_NAME#v}"
-          test -f "dist/eval_ratchet-${version}-py3-none-any.whl"
-          test -f "dist/eval_ratchet-${version}.tar.gz"
+          test -f "dist/togi-${version}-py3-none-any.whl"
+          test -f "dist/togi-${version}.tar.gz"
       - name: Create the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
           gh release create "$GITHUB_REF_NAME"
-          "dist/eval_ratchet-${GITHUB_REF_NAME#v}-py3-none-any.whl"
-          "dist/eval_ratchet-${GITHUB_REF_NAME#v}.tar.gz"
+          "dist/togi-${GITHUB_REF_NAME#v}-py3-none-any.whl"
+          "dist/togi-${GITHUB_REF_NAME#v}.tar.gz"
           --repo "$GITHUB_REPOSITORY"
           --title "$GITHUB_REF_NAME"
           --notes-file notes/release-notes.md

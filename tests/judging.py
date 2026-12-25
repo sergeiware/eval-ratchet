@@ -7,8 +7,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from eval_ratchet.store import Store
 from tests.helpers import cli_json, write_case, write_config
+from togi.store import Store
 
 FAKE = Path(__file__).resolve().parent / "fakes" / "judge.py"
 DECISION = "decision:docs/plans/example.md#D-8"

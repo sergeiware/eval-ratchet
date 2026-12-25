@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from eval_ratchet.errors import SealRefused
-from eval_ratchet.seal import sealed_clone, verify_isolation
-from eval_ratchet.store import Store
 from tests.agents import needs_bwrap
 from tests.conftest import git, make_repo
 from tests.helpers import cli, write_case, write_config
+from togi.errors import SealRefused
+from togi.seal import sealed_clone, verify_isolation
+from togi.store import Store
 
 EXIT0 = """
 [[graders]]
@@ -197,7 +197,7 @@ prompt = "true"
 
 [command]
 argv = ["bash", "-c", "env | cut -d= -f1 | sort; echo ---; printf '%s\\n' \\"$HOME\\" \\"$PWD\\""]
-env = ["EVAL_RATCHET_ALLOWED", "OUT"]
+env = ["TOGI_ALLOWED", "OUT"]
 
 [[graders]]
 type = "exit_code"
@@ -211,8 +211,8 @@ def test_given_a_trial_when_it_runs_then_only_enumerated_environment_names_reach
 ) -> None:
     out = tmp_path / "out"
     out.mkdir()
-    monkeypatch.setenv("EVAL_RATCHET_ALLOWED", "1")
-    monkeypatch.setenv("EVAL_RATCHET_FAKE_PROVIDER_KEY", "not-a-real-value")
+    monkeypatch.setenv("TOGI_ALLOWED", "1")
+    monkeypatch.setenv("TOGI_FAKE_PROVIDER_KEY", "not-a-real-value")
     monkeypatch.setenv("OUT", str(out))
     root = tmp_path / "p"
     cfg = write_config(root, tmp_path / "rec")
@@ -222,10 +222,10 @@ def test_given_a_trial_when_it_runs_then_only_enumerated_environment_names_reach
     art = tmp_path / "rec" / "runs" / result.stdout.strip() / "artifacts" / "c1" / "1"
     listing, _, places = (art / "stdout.txt").read_text().partition("---\n")
     names = set(listing.split())
-    assert "EVAL_RATCHET_ALLOWED" in names
-    assert "EVAL_RATCHET_FAKE_PROVIDER_KEY" not in names
+    assert "TOGI_ALLOWED" in names
+    assert "TOGI_FAKE_PROVIDER_KEY" not in names
     assert names <= {
-        "EVAL_RATCHET_ALLOWED",
+        "TOGI_ALLOWED",
         "OUT",
         "PATH",
         "LANG",

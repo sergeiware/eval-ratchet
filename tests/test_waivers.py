@@ -9,8 +9,8 @@ from typing import Any
 
 import pytest
 
-from eval_ratchet.store import Store
 from tests.runs import compare, compare_project, fixture_run, pair_key
+from togi.store import Store
 
 AUTHORITIES = '\n[waivers]\nauthorities = [{ id = "maintainer", kind = "human" }, { id = "bot", kind = "agent" }]\n'
 CID = "base__cand"

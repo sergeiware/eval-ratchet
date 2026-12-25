@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write src/eval_ratchet/schemas/<record>.json from the pydantic models.
+"""Write src/togi/schemas/<record>.json from the pydantic models.
 
 Run with `uv run python scripts/generate_schemas.py` after changing a record; the schema test fails
 until the committed copies match.
@@ -10,9 +10,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from eval_ratchet.records import RECORDS, json_schema
+from togi.records import RECORDS, json_schema
 
-SCHEMA_DIR = Path(__file__).resolve().parents[1] / "src" / "eval_ratchet" / "schemas"
+SCHEMA_DIR = Path(__file__).resolve().parents[1] / "src" / "togi" / "schemas"
 
 
 def render(name: str) -> str:

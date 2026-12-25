@@ -18,15 +18,15 @@ from typing import Any
 
 import pytest
 
-from eval_ratchet import seal
-from eval_ratchet.records import RoundRecord
-from eval_ratchet.runners.command import CommandRunner
-from eval_ratchet.seal import SealStore
-from eval_ratchet.store import Store
 from tests.agents import needs_bwrap
 from tests.conftest import git, make_repo
 from tests.helpers import cli_json, write_case, write_config
 from tests.runs import SELF, Project, compare
+from togi import seal
+from togi.records import RoundRecord
+from togi.runners.command import CommandRunner
+from togi.seal import SealStore
+from togi.store import Store
 
 pytestmark = needs_bwrap
 

@@ -73,7 +73,7 @@ def test_given_an_untracked_file_with_a_private_pattern_when_hygiene_runs_then_i
 def test_given_the_built_wheel_installed_outside_the_checkout_when_version_is_asked_then_it_prints_and_exits_0(
     tmp_path: Path,
 ) -> None:
-    from eval_ratchet import __version__
+    from togi import __version__
 
     dist = tmp_path / "dist"
     subprocess.run(
@@ -81,7 +81,7 @@ def test_given_the_built_wheel_installed_outside_the_checkout_when_version_is_as
         check=True,
         capture_output=True,
     )
-    wheel = next(dist.glob("eval_ratchet-*.whl"))
+    wheel = next(dist.glob("togi-*.whl"))
     venv = tmp_path / "venv"
     subprocess.run(["uv", "venv", "-q", str(venv)], check=True, capture_output=True, cwd=tmp_path)
     subprocess.run(
@@ -91,17 +91,17 @@ def test_given_the_built_wheel_installed_outside_the_checkout_when_version_is_as
         cwd=tmp_path,
     )
     out = subprocess.run(
-        [str(venv / "bin" / "eval-ratchet"), "--version"],
+        [str(venv / "bin" / "togi"), "--version"],
         capture_output=True,
         text=True,
         cwd=tmp_path,
     )
     assert out.returncode == 0, out.stderr
-    assert out.stdout.strip() == f"eval-ratchet {__version__}"
+    assert out.stdout.strip() == f"togi {__version__}"
     import zipfile
 
     names = zipfile.ZipFile(wheel).namelist()
-    assert "eval_ratchet/templates/eval-ratchet.toml" in names
+    assert "togi/templates/togi.toml" in names
     assert any(n.endswith("schemas/round_record.json") for n in names)
 
 

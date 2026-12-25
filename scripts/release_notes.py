@@ -4,7 +4,7 @@
 Usage: release_notes.py TAG [REPO_ROOT]
 
 Exits 1, printing nothing on stdout, when TAG is not `v` plus `__version__` from
-`src/eval_ratchet/__init__.py`, or when CHANGELOG.md has no non-empty `## <version>` section.
+`src/togi/__init__.py`, or when CHANGELOG.md has no non-empty `## <version>` section.
 Otherwise prints that section's body, which the release workflow uses as the release notes.
 """
 
@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-VERSION_FILE = Path("src/eval_ratchet/__init__.py")
+VERSION_FILE = Path("src/togi/__init__.py")
 CHANGELOG = Path("CHANGELOG.md")
 _VERSION = re.compile(r'^__version__ = "([^"]+)"$', re.MULTILINE)
 

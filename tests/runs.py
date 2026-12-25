@@ -6,13 +6,13 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from eval_ratchet.compare import arms_key, load_arm
-from eval_ratchet.engine import normalized_key, solved_rates
-from eval_ratchet.records import SuiteRun
-from eval_ratchet.store import Store
 from tests.conftest import git, make_repo
 from tests.factories import DIGEST, NOW, key, round_fields
 from tests.helpers import cli_json, write_case, write_config
+from togi.compare import arms_key, load_arm
+from togi.engine import normalized_key, solved_rates
+from togi.records import SuiteRun
+from togi.store import Store
 
 COMMIT_A = "a" * 40
 COMMIT_B = "b" * 40

@@ -227,7 +227,7 @@ def test_given_the_shipped_example_suite_when_readmitted_then_every_case_still_v
 ) -> None:
     project = tmp_path / "proj"
     assert cli("init", str(project)).exit_code == 0
-    cfg = project / "eval-ratchet.toml"
+    cfg = project / "togi.toml"
     for case_dir in sorted((project / "evals" / "example").iterdir()):
         result = admit(cfg, case_dir)
         assert result.exit_code == 0, (case_dir.name, result.stderr)

@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from eval_ratchet.store import Store
 from tests.agents import needs_bwrap
 from tests.conftest import make_repo
 from tests.helpers import cli, write_case, write_config
+from togi.store import Store
 
 GOOD = 'printf "ok\\n"\n'
 GRADERS = """

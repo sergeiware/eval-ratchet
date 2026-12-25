@@ -1,4 +1,4 @@
-"""The `claude-cli` runner, driven through `eval-ratchet run` with a fake `claude` on PATH."""
+"""The `claude-cli` runner, driven through `togi run` with a fake `claude` on PATH."""
 
 from __future__ import annotations
 
@@ -9,8 +9,6 @@ from typing import Any
 
 import pytest
 
-from eval_ratchet import plugins
-from eval_ratchet.seal import HOME_DIR
 from tests.agents import (
     CRED_TEXT,
     KEY_VALUE,
@@ -23,6 +21,8 @@ from tests.agents import (
     run,
 )
 from tests.conftest import REPO_ROOT
+from togi import plugins
+from togi.seal import HOME_DIR
 
 CASE = """
 prompt = "Say the greeting."
@@ -251,7 +251,7 @@ def test_given_no_bubblewrap_when_a_trial_would_start_then_the_round_is_refused_
 def test_given_bubblewrap_that_cannot_build_both_layers_when_a_trial_would_start_then_the_round_is_refused(
     tmp_path: Path, isolated_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from eval_ratchet import sandbox
+    from togi import sandbox
 
     bindir = install_fake(tmp_path, monkeypatch, {"result": "HELLO-7"})
     fake_bwrap = bindir / "bwrap"

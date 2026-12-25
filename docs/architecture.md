@@ -1,13 +1,13 @@
 # Architecture
 
-eval-ratchet is a small core with adapters at its edges. The adapters run trials with tools that
+togi is a small core with adapters at its edges. The adapters run trials with tools that
 already exist; the core does the bookkeeping none of them does.
 
 ## Flow of one round
 
 ```mermaid
 flowchart LR
-    C[eval-ratchet.toml] --> E[engine]
+    C[togi.toml] --> E[engine]
     S[suites and cases] --> A[admission]
     A --> E
     E --> AD[admission command]
@@ -32,7 +32,7 @@ flowchart LR
    bwrap layer that cannot read the model credential the agent process holds. When usage arrives
    the ledger replaces the reservation with the actual cost; an overshoot or a cost it cannot
    read fails the round.
-5. Graders decide the outcome. Deterministic graders can block; model judges (`eval_ratchet.judges`,
+5. Graders decide the outcome. Deterministic graders can block; model judges (`togi.judges`,
    contract section 13) stay advisory until a calibration policy allows them to block. The engine
    makes each judge call itself through the command runner's process path, reserving it on the
    round's ledger first, and settles the trial's own reservation before any grader runs. A
@@ -41,26 +41,26 @@ flowchart LR
 6. The runner-owned writer appends one record per trial to an append-only, hash-chained file
    outside every trial workspace.
 7. `report` states each case's pass count with the failure-rate bound it supports. `compare`
-   (`eval_ratchet.compare`) joins two runs case by case and refuses unless their comparability
+   (`togi.compare`) joins two runs case by case and refuses unless their comparability
    keys differ in exactly the declared candidate field. A case that went from always passing to
    failing holds the verdict until the comparison's preregistered confirmation plan settles it:
    fresh runs of both arms, launched through the same engine and ledger with the arms
    alternating, compared by Clopper-Pearson bounds, at most a fixed number of attempts. Waivers
-   (`eval_ratchet.waivers`) validate only for a listed human authority. A suite's negative control
+   (`togi.waivers`) validate only for a listed human authority. A suite's negative control
    runs beside every candidate round and folds its verdict in; after a keep, configured clauses
    are ablated one at a time to find dead ones, and a keep with a dead clause stays provisional
    until the candidate without them keeps too.
-8. Before any trial, each grader's anchor set (`eval_ratchet.anchors`) must classify its known
+8. Before any trial, each grader's anchor set (`togi.anchors`) must classify its known
    cases; the result goes into the comparability key, so a grader change that breaks its anchors
    makes the round not comparable.
-9. `report --compare` (`eval_ratchet.report`) renders the advisory markdown for a pull request
+9. `report --compare` (`togi.report`) renders the advisory markdown for a pull request
    from records only, and `rounds` counts the useful rounds that a nightly job waits on.
 
 ## Performance
 
 Sealing dominates a deterministic suite: a guard case's own command runs in under half a second,
 while sealing a large repository costs tens of seconds. A run therefore seals each (source,
-commit) once into a template (`eval_ratchet.seal.SealStore`). Each trial gets a copy of the
+commit) once into a template (`togi.seal.SealStore`). Each trial gets a copy of the
 template's `.git` (one pack and a few small files), and git writes the work tree from the copied
 index with parallel checkout; the copy is checked again before the trial starts.
 
@@ -105,14 +105,14 @@ engine (the sandbox's Python is older than the cases need).
 | Sandboxing | git (single-commit clones), bubblewrap, Claude Code's `CLAUDE_CODE_SHELL_PREFIX` and `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` | Orchestration: the trial sandbox around the agent, the shell guard around its shells, the negative probes |
 | Records and schemas | pydantic v2, JSON Schema | The record fields, the hash chain |
 | CLI | typer | Commands and exit codes |
-| MCP server | the official `mcp` Python SDK (`MCPServer`, formerly FastMCP) | Tool wrappers over `eval_ratchet.commands`, the module the CLI calls |
+| MCP server | the official `mcp` Python SDK (`MCPServer`, formerly FastMCP) | Tool wrappers over `togi.commands`, the module the CLI calls |
 | Agent plugin | Claude Code plugins (manifest, skills, `.mcp.json`, `claude plugin eval`) | One skill and the server registration |
 | Logs | structlog | Bound fields |
 | Telemetry | OpenTelemetry API, SDK, batch span processor and OTLP/HTTP exporter; the GenAI semantic conventions' `gen_ai.request.model` | Span names and attributes, one warning on a failed export |
 | Plugins | Python entry points | Two groups |
 | Comparator, bounds, budget ledger, admission, calibration | none found that implements them | All of it: these are the gaps |
 | Judge calls | Any model CLI behind a one-line JSON reply, launched by the command runner's process path | The protocol (orders, blinding, ids) and the ledger reservation per call |
-| Agreement statistics | Gwet's AC1 as defined by Gwet; values cross-checked against the `irrCAC` package | A few lines in `eval_ratchet.calibrate`, so no statistics dependency enters the core |
+| Agreement statistics | Gwet's AC1 as defined by Gwet; values cross-checked against the `irrCAC` package | A few lines in `togi.calibrate`, so no statistics dependency enters the core |
 
 ## Decisions behind keep or revert
 
@@ -131,7 +131,7 @@ all `m` attempts complete. Before this, `compare --confirm` read the newest comp
 so a caller could rerun it until a regression failed to confirm. A sequential test (Wald's SPRT,
 or a group-sequential design with an alpha-spending function) was the alternative considered:
 it would stop early on clear cases and spend fewer trials on average. Fixed-N was chosen because
-the bounds comparison already in `eval_ratchet.bounds` is not a likelihood-ratio statistic, so a
+the bounds comparison already in `togi.bounds` is not a likelihood-ratio statistic, so a
 sequential design would need a second test and a spending schedule to preregister, while the
 fixed plan reuses the shipped bounds and lets the budget ledger reserve one attempt's cost up
 front. The bound is per case; across several suspected cases it is not adjusted. An attempt that
@@ -152,7 +152,7 @@ with no result could still be dead. It becomes final when the reduced candidate,
 `[ablation] reduced`, runs as a candidate round with its negative control and keeps against the
 same baseline. The reduced candidate is one config value like the clauses' `without`, since the
 dead clauses are known only after the ablation has run. The value is pinned to the arms when its
-run first starts, so it cannot be swapped for another after a result is seen. eval-ratchet cannot
+run first starts, so it cannot be swapped for another after a result is seen. togi cannot
 check that the value really is the candidate without the dead clauses, only that it differs from
 the candidate in the candidate dimension alone. A reduced candidate that confirms a regression
 marks the dead clauses refuted, since the candidate turns out to need them.
@@ -165,7 +165,7 @@ where every process runs as one user, the record chain proves integrity against 
 only; promotion re-runs the deciding comparison from pinned commits until a separate signing
 identity exists.
 
-The loop-4 controls (`eval_ratchet.integrity`, contract section 11) enforce that boundary at four
+The loop-4 controls (`togi.integrity`, contract section 11) enforce that boundary at four
 points:
 
 1. Before a trial launches, a probe runs inside that trial's own bubblewrap sandbox, with its
@@ -204,7 +204,7 @@ signature is what the chain's integrity claim rests on, and a re-run regenerates
 
 ### Secret scanning of traces
 
-`eval_ratchet.traces` keeps allowlisted transcript fields and hashes the rest; every kept value is
+`togi.traces` keeps allowlisted transcript fields and hashes the rest; every kept value is
 scanned with detect-secrets (Yelp), in the optional `traces` extra. Options compared:
 
 | Option | Licence | Fit | Upkeep | Chosen |
@@ -218,8 +218,8 @@ A missing extra refuses the read (exit 2) before the transcript is opened.
 
 ## Front ends
 
-The CLI (`eval_ratchet.cli`) and the MCP server (`eval_ratchet.mcp_server`, extra `mcp`) are two
-front ends over one module, `eval_ratchet.commands`: each command loads the config at call time,
+The CLI (`togi.cli`) and the MCP server (`togi.mcp_server`, extra `mcp`) are two
+front ends over one module, `togi.commands`: each command loads the config at call time,
 calls the engine and returns the payload that `--json` prints and the tool returns. The Claude
 Code plugin in `plugins/claude-code/` registers the MCP server and carries a skill that tells an
 agent the order of operations (validate, run, report, compare, verify). Optional extras (`mcp`, `otel`,

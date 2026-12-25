@@ -1,4 +1,4 @@
-"""The redacting trace reader, through `eval-ratchet trace` and the Python API."""
+"""The redacting trace reader, through `togi trace` and the Python API."""
 
 from __future__ import annotations
 
@@ -12,10 +12,10 @@ from typing import Any
 
 import pytest
 
-from eval_ratchet.traces import DEFAULT_ALLOW, prefixes, read_trace
 from tests import redaction_corpus as corpus
 from tests.agents import KEY_VALUE, install_fake, needs_bwrap, paid_project, run
 from tests.helpers import cli, write_config
+from togi.traces import DEFAULT_ALLOW, prefixes, read_trace
 
 needs_traces = pytest.mark.skipif(
     importlib.util.find_spec("detect_secrets") is None, reason="the traces extra is not installed"
@@ -101,7 +101,7 @@ def test_given_a_read_trace_when_inspected_then_every_value_is_allowlisted_or_a_
 
 
 def test_given_two_equal_values_when_redacted_then_their_hashes_match() -> None:
-    from eval_ratchet.traces import redact_transcript
+    from togi.traces import redact_transcript
 
     same = json.dumps({"type": "user", "message": {"content": "x"}})
     data = redact_transcript([same, same], scan=lambda texts: [])
@@ -119,7 +119,7 @@ def test_given_two_equal_values_when_redacted_then_their_hashes_match() -> None:
 def test_given_an_allowed_text_field_that_the_scanner_misses_when_redacted_then_the_span_is_dropped(
     label: str, text: str
 ) -> None:
-    from eval_ratchet.traces import redact_transcript
+    from togi.traces import redact_transcript
 
     line = json.dumps(
         {"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}}
@@ -143,7 +143,7 @@ def test_given_no_traces_extra_when_a_trace_is_read_then_it_is_refused_with_the_
     monkeypatch.setitem(sys.modules, "detect_secrets.core.scan", None)
     code, data, raw = trace(planted(tmp_path))
     assert code == 2
-    assert "eval-ratchet[traces]" in data["error"]
+    assert "togi[traces]" in data["error"]
     assert leaks(raw) == []
 
 

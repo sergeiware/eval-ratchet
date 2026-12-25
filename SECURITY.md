@@ -5,6 +5,6 @@ repository (Security tab, "Report a vulnerability"). Do not open a public issue 
 
 Supported versions: the latest 0.x release and `main`.
 
-eval-ratchet launches agent trials that run code. Its sealing tiers reduce what a trial can read and
+togi launches agent trials that run code. Its sealing tiers reduce what a trial can read and
 write; they are not a security boundary against a hostile model or case author. Run untrusted cases
 only at the `block` tier, on a machine whose credentials you can afford to rotate.

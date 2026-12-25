@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+Breaking changes, before 1.0:
+
+- Renamed: the project is now `togi` (`sergeiware/togi`). The distribution, CLI, Python import,
+  MCP server, Claude Code plugin and skill, and OTLP service name are `togi`. The config file is
+  `togi.toml`, the init template's records directory is `~/.local/state/togi/<project>`, the
+  entry-point groups are `togi.runners` and `togi.graders`, the base error is `TogiError`, the
+  release files are `togi-<version>-py3-none-any.whl` and `togi-<version>.tar.gz`, and the record
+  signature domain is `togi.round_record.v1`. No compatibility shim or old-name fallback is kept.
+
 ## 0.3.0 (2026-12-11)
 
 Breaking changes, before 1.0:

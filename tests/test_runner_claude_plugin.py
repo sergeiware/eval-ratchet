@@ -1,4 +1,4 @@
-"""The `claude-plugin` runner, driven through `eval-ratchet run` with a fake `claude` on PATH."""
+"""The `claude-plugin` runner, driven through `togi run` with a fake `claude` on PATH."""
 
 from __future__ import annotations
 
@@ -8,8 +8,6 @@ from typing import Any
 
 import pytest
 
-from eval_ratchet import plugins
-from eval_ratchet.store import Store
 from tests.agents import (
     artifacts,
     install_fake,
@@ -20,6 +18,8 @@ from tests.agents import (
     run,
 )
 from tests.helpers import cli
+from togi import plugins
+from togi.store import Store
 
 PLUGIN = {
     "fixture/.claude-plugin/plugin.json": '{"name": "greet"}',

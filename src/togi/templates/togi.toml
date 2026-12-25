@@ -1,0 +1,95 @@
+# togi configuration. Full schema: docs/contracts.md section 1.
+# Read at call time by every command; unknown keys are an error.
+schema_version = 1
+
+[project]
+name = "example"
+cases_dir = "evals"                    # suites live in <cases_dir>/<suite>/<case>/case.toml
+records_dir = "~/.local/state/togi/example"
+                                       # runner-owned record store; must resolve outside this
+                                       # repository and outside every trial workspace
+
+[[suites]]
+name = "example"
+kind = "regression"                    # regression | capability
+trials = 3                             # k per case for a development round
+runner = "command"
+split = "development"                  # development | sealed
+advisory = false                       # true: cases need no blocking grader; the suite is
+                                       # reported and its compare verdict is `advisory`, never
+                                       # keep, revert or promotable
+
+[runners.command]
+timeout_s = 60
+
+[seal]
+tier = "score"                         # fresh single-commit clone per trial, eval assets removed
+scratch_root = ""                      # empty = the system temp dir; never inside a repository
+min_free_mb = 256                      # refuse a trial when free space is below this
+exclude_paths = ["evals"]              # removed from every trial clone
+
+[admission]
+max_concurrency = 1
+command = []                           # optional argv run before each trial: exit 0 admit,
+                                       # 2 hold (one at a time), anything else refuses the trial
+vocabulary = ["eval", "test", "judge", "experiment", "rubric", "score", "compare", "benchmark",
+              "candidate", "arena"]       # admission refuses these in trial-visible case material
+
+[budget]
+limit_source = ""                      # required once any runner can spend money, with
+                                       # hard_limit_usd: "decision:<where the limit was decided>"
+# hard_limit_usd = 2.0
+# [budget.pricing."<model id>"]        # every model a spending runner names needs a price
+# input_usd_per_mtok = 3.0
+# output_usd_per_mtok = 15.0
+
+[compare]
+confirm_trials = 10
+confidence = 0.95                      # family-wise, per case, over every allowed attempt
+max_confirmation_attempts = 1          # --confirm attempts a held comparison may use
+
+[anchors]
+dir = ""                               # empty = <cases_dir>/.anchors
+
+[ablation]
+clauses = []                           # [{ id = "...", without = "<commit or digest>" }]
+reduced = ""                           # the candidate without its dead clauses
+
+[judges]
+policy_ref = ""                        # empty = every model judge is advisory; a calibrated
+                                       # judge blocks only once this names an approved policy
+                                       # ("decision:<ref>") stated in [judges.policy]
+policy_authorities = []                # humans who may approve that policy
+                                       # (togi approve-judge-policy --by ID)
+confidence = 0.95                      # the one-sided TPR and TNR bounds calibration reports
+label_set = ""                         # the current label set (JSONL); empty = no judge blocks
+# [judges.models.reviewer]             # a model judge that an `llm` grader names
+# command = ["<judge wrapper>"]        # prompt on stdin; prints {"verdict", "cost_usd"} as JSON
+# model = "<model id>"                 # priced in [budget.pricing]
+# family = "<model family>"
+# prompt_file = "evals/judges/reviewer.md"
+# max_input_tokens = 8000
+# max_output_tokens = 300
+
+[waivers]
+authorities = []                       # [{ id = "...", kind = "human" }]
+
+[families]
+aliases = {}                           # { <canonical id> = ["<alias>"] } added to the shipped
+                                       # table; an unknown family never counts as another one
+
+[gate]
+blocking = false
+
+[integrity]
+protected_paths = []                   # extra paths a fix diff or trial must not change; the
+                                       # config, cases_dir, seal.exclude_paths, graders and
+                                       # records_dir are protected without being listed
+
+[logging]
+format = "json"                        # json | console
+level = "info"
+
+[telemetry]
+enabled = true                         # spans are created; nothing is exported by default
+otlp_endpoint = ""

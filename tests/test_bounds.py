@@ -6,7 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from eval_ratchet.bounds import (
+from tests.agents import needs_bwrap
+from tests.factories import round_fields
+from tests.helpers import cli, write_case, write_config
+from togi.bounds import (
     ReportCheckFailed,
     case_bound,
     check_report,
@@ -14,10 +17,7 @@ from eval_ratchet.bounds import (
     failure_rate_upper_bound,
     zero_failure_bound,
 )
-from eval_ratchet.records import RoundRecord
-from tests.agents import needs_bwrap
-from tests.factories import round_fields
-from tests.helpers import cli, write_case, write_config
+from togi.records import RoundRecord
 
 
 def records(k: int, passes: int, **dependence) -> list[RoundRecord]:

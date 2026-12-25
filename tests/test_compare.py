@@ -1,13 +1,13 @@
-"""`eval-ratchet compare`: baseline selection, the key check, the join and the four lists."""
+"""`togi compare`: baseline selection, the key check, the join and the four lists."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-from eval_ratchet import compare_runs, load_config
-from eval_ratchet.records import Comparison, ComparisonRefusal
 from tests.runs import compare, compare_project, fixture_run
+from togi import compare_runs, load_config
+from togi.records import Comparison, ComparisonRefusal
 
 
 def test_given_a_case_that_passed_every_baseline_trial_and_not_every_candidate_trial_when_compared_then_it_is_a_suspected_regression_and_the_verdict_holds(
